@@ -323,6 +323,12 @@ class N4MapTest(unittest.TestCase):
         self.assertIn("子どもにご飯を食べさせる", self.sentences("食べる", "caus"))
         self.assertNotIn("hum", self.ids("聞く"))  # 音楽を伺います は誤り
 
+    def test_no_unnatural_humble_and_no_chinese_in_japanese(self):
+        self.assertNotIn("hum", self.ids("買う"))  # お買いします は不自然
+        hum = next(f for f in forms()["verb"] if f["id"] == "hum")
+        self.assertIn("拝見する", hum["how"])
+        self.assertNotIn("见", json.dumps(forms(), ensure_ascii=False))  # 日本語の中に簡体字を混ぜない
+
     def test_n4_readings(self):
         import fetch_news
         get = lambda w, fid: next(f for f in cj.build_map(entry(w), forms(), fetch_news.furigana)["forms"]

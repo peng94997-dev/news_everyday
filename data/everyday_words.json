@@ -106,7 +106,8 @@
   "kana": "かう",
   "zh": "买",
   "volitional": true,
-  "obj": "本を"
+  "obj": "本を",
+  "humble": false
  },
  {
   "word": "待つ",
