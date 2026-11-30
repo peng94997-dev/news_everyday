@@ -60,7 +60,60 @@ def classify(word):
     return None
 
 
+RULE = "rule"  # 規則（お〜になる／お〜する）で作る
+# 特殊な敬語：原形 → (尊敬, 尊敬ます形, 謙譲, 謙譲ます形)。None は「その形は無い」
+KEIGO = {
+    "行く": ("いらっしゃる", "いらっしゃいます", "参る", "参ります"),
+    "来る": ("いらっしゃる", "いらっしゃいます", "参る", "参ります"),
+    "くる": ("いらっしゃる", "いらっしゃいます", "参る", "参ります"),
+    "いる": ("いらっしゃる", "いらっしゃいます", "おる", "おります"),
+    "食べる": ("召し上がる", "召し上がります", "いただく", "いただきます"),
+    "飲む": ("召し上がる", "召し上がります", "いただく", "いただきます"),
+    "見る": ("ご覧になる", "ご覧になります", "拝見する", "拝見します"),
+    "する": ("なさる", "なさいます", "いたす", "いたします"),
+    "言う": ("おっしゃる", "おっしゃいます", "申す", "申します"),
+    "聞く": (RULE, RULE, "伺う", "伺います"),
+    "寝る": ("お休みになる", "お休みになります", None, None),
+}
+
+
+def _keigo(word, cls, stem):
+    """(hon, hon_masu, hum, hum_masu)。作れないものは None（お見になる のような誤りを作らない）。"""
+    pre, base = (word[:-2], "する") if cls == "suru" else ("", word)
+    entry = KEIGO.get(base)
+    rule_ok = not (cls == "ichidan" and len(stem) == 1)
+    rule = ("お" + stem + "になる", "お" + stem + "になります", "お" + stem + "する", "お" + stem + "します")
+    out = []
+    for i in range(4):
+        v = entry[i] if entry else RULE
+        if v == RULE:
+            v = rule[i] if rule_ok else None
+        out.append(pre + v if v else None)
+    return dict(zip(("hon", "hon_masu", "hum", "hum_masu"), out))
+
+
+def _verb_n4(word, cls, c):
+    """N4 の形：命令・禁止・使役・〜すぎる・敬語。"""
+    if cls == "suru":
+        pre = word[:-2]
+        imp, caus = pre + "しろ", pre + "させる"
+    elif cls == "kuru":
+        head = "来" if word.startswith("来") else "こ"
+        imp, caus = head + "い", head + "させる"
+    elif cls == "ichidan":
+        imp, caus = word[:-1] + "ろ", word[:-1] + "させる"
+    else:
+        imp, caus = word[:-1] + GODAN_ROW[word[-1]][2], c["nai_stem"] + "せる"
+    return dict({"imp": imp, "proh": c["dict"] + "な", "caus": caus, "sugiru": c["stem"] + "すぎる"},
+                **_keigo(word, cls, c["stem"]))
+
+
 def _verb(word, cls):
+    c = _verb_base(word, cls)
+    return dict(c, **_verb_n4(word, cls, c))
+
+
+def _verb_base(word, cls):
     if cls == "suru":
         pre = word[:-2]
         return {k: pre + v for k, v in SURU.items()}
@@ -89,11 +142,13 @@ def conjugate(word, cls):
         s = "よ" if word == "いい" else word[:-1]
         return {"dict": word, "stem": s, "desu": word + "です", "kunai": s + "くない", "katta": s + "かった",
                 "kunakatta": s + "くなかった", "kute": s + "くて", "ku": s + "く", "kereba": s + "ければ",
-                "sou": s + ("さそう" if word == "いい" else "そう")}
+                "sou": s + ("さそう" if word == "いい" else "そう"), "sa": s + "さ", "sugiru": s + "すぎる",
+                "sugimasu": s + "すぎます"}
     base = {"dict": word, "da": word + "だ", "desu": word + "です", "janai": word + "じゃない",
             "datta": word + "だった", "janakatta": word + "じゃなかった", "de": word + "で", "nara": word + "なら"}
     if cls == "na-adj":
-        return dict(base, na=word + "な", ni=word + "に", sou=word + "そう")
+        return dict(base, na=word + "な", ni=word + "に", sou=word + "そう", sugiru=word + "すぎる",
+                    sugimasu=word + "すぎます")
     return dict(base, no=word + "の")
 
 

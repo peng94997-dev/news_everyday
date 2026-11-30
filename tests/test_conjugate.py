@@ -75,6 +75,55 @@ class RulesTest(unittest.TestCase):
                          ("学生じゃない", "学生の", "学生で", "学生じゃなかった"))
 
 
+class N4RulesTest(unittest.TestCase):
+    def test_imp_proh_caus(self):
+        imp = {"書く": "書け", "泳ぐ": "泳げ", "食べる": "食べろ", "する": "しろ", "勉強する": "勉強しろ", "来る": "来い"}
+        caus = {"書く": "書かせる", "買う": "買わせる", "食べる": "食べさせる", "する": "させる",
+                "勉強する": "勉強させる", "来る": "来させる"}
+        for w, f in imp.items():
+            with self.subTest(word=w, form="imp"):
+                self.assertEqual(cj.conjugate(w, cj.classify(w))["imp"], f)
+        for w, f in caus.items():
+            with self.subTest(word=w, form="caus"):
+                self.assertEqual(cj.conjugate(w, cj.classify(w))["caus"], f)
+        self.assertEqual(cj.conjugate("書く", "godan")["proh"], "書くな")
+        self.assertEqual(cj.conjugate("食べる", "ichidan")["proh"], "食べるな")
+
+    def test_keigo(self):
+        expect = {
+            "書く": ("お書きになる", "お書きになります", "お書きする", "お書きします"),
+            "行く": ("いらっしゃる", "いらっしゃいます", "参る", "参ります"),
+            "来る": ("いらっしゃる", "いらっしゃいます", "参る", "参ります"),
+            "食べる": ("召し上がる", "召し上がります", "いただく", "いただきます"),
+            "飲む": ("召し上がる", "召し上がります", "いただく", "いただきます"),
+            "見る": ("ご覧になる", "ご覧になります", "拝見する", "拝見します"),
+            "する": ("なさる", "なさいます", "いたす", "いたします"),
+            "勉強する": ("勉強なさる", "勉強なさいます", "勉強いたす", "勉強いたします"),
+            "聞く": ("お聞きになる", "お聞きになります", "伺う", "伺います"),
+            "寝る": ("お休みになる", "お休みになります", None, None),
+        }
+        for w, want in expect.items():
+            with self.subTest(word=w):
+                g = cj.conjugate(w, cj.classify(w))
+                self.assertEqual((g["hon"], g["hon_masu"], g["hum"], g["hum_masu"]), want)
+
+    def test_keigo_unavailable_is_none(self):
+        g = cj.conjugate("着る", "ichidan")
+        self.assertIsNone(g["hon"])
+        self.assertIsNone(g["hum"])
+
+    def test_sugiru_and_sa(self):
+        for w, f in {"食べる": "食べすぎる", "書く": "書きすぎる", "する": "しすぎる", "来る": "来すぎる"}.items():
+            with self.subTest(word=w):
+                self.assertEqual(cj.conjugate(w, cj.classify(w))["sugiru"], f)
+        g = cj.conjugate("高い", "i-adj")
+        self.assertEqual((g["sa"], g["sugiru"], g["sugimasu"]), ("高さ", "高すぎる", "高すぎます"))
+        g = cj.conjugate("いい", "i-adj")
+        self.assertEqual((g["sa"], g["sugiru"]), ("よさ", "よすぎる"))
+        g = cj.conjugate("静か", "na-adj")
+        self.assertEqual((g["sugiru"], g["sugimasu"]), ("静かすぎる", "静かすぎます"))
+
+
 PLAIN = lambda s: [[s, ""]]
 SPEC_IDS = {
     "verb": {"dict": "N5", "masu": "N5", "te": "N5", "ta": "N5", "nai": "N5", "tai": "N5", "mashou": "N5",
