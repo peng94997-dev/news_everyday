@@ -95,3 +95,76 @@ def conjugate(word, cls):
     if cls == "na-adj":
         return dict(base, na=word + "な", ni=word + "に", sou=word + "そう")
     return dict(base, no=word + "の")
+
+
+# ---- 脳図データ ----------------------------------------------------------------
+FORMS_PATH = ROOT / "data" / "conjugation_forms.json"
+WORDS_PATH = ROOT / "data" / "everyday_words.json"
+VERB_CLS = ("godan", "ichidan", "suru", "kuru")
+PLACEHOLDER = re.compile(r"\{(\w+)\}")
+CONTEXT_KEYS = ("obj", "obj_ga", "subj")  # 例文の文脈（強調しない）
+
+
+def _derived(cls, c):
+    """テンプレート用の派生形（ません・たい・ないで など）。"""
+    if cls not in VERB_CLS:
+        return {}
+    s, nai = c["stem"], c["nai"]
+    return {"masen": s + "ません", "mashita": s + "ました", "tai": s + "たい", "takunai": s + "たくない",
+            "mashou": s + "ましょう", "masenka": s + "ませんか", "naide": nai + "で", "nakatta": nai[:-1] + "かった",
+            "pot_nai": c["pot"][:-1] + "ない", "passive_ta": c["passive"][:-1] + "た"}
+
+
+def _segments(template, values, ruby_fn):
+    """テンプレートを片段に分ける。活用形の占位符だけ hit=True。"""
+    segs, pos = [], 0
+    for m in PLACEHOLDER.finditer(template):
+        segs.append((template[pos:m.start()], False))
+        segs.append((values[m.group(1)], m.group(1) not in CONTEXT_KEYS))
+        pos = m.end()
+    segs.append((template[pos:], False))
+    merged = []
+    for text, hit in segs:
+        if not text:
+            continue
+        if merged and not hit and not merged[-1][1]:
+            merged[-1] = (merged[-1][0] + text, False)
+        else:
+            merged.append((text, hit))
+    return [{"text": t, "ruby": ruby_fn(t), "hit": h} for t, h in merged]
+
+
+def build_map(entry, forms, ruby_fn):
+    """1 語分の脳図データ（変形 → 場面 → 例文の片段）。"""
+    word = entry["word"]
+    cls = classify(word)
+    c = conjugate(word, cls)
+    obj = entry.get("obj", "")
+    obj_ga = obj[:-1] + "が" if obj.endswith("を") else obj  # 可能形は「宿題ができる」のように が を使う
+    values = dict(c, **_derived(cls, c), obj=obj, obj_ga=obj_ga, subj=entry.get("subj", "これは"))
+    out = []
+    for f in forms["verb" if cls in VERB_CLS else cls]:
+        uses = []
+        for u in f["uses"]:
+            need = u.get("needs")
+            if need == "volitional" and not entry.get("volitional"):
+                continue  # 自分でしない動作（降る など）に「〜てください」は作らない
+            if need == "object" and not entry.get("obj", "").endswith("を"):
+                continue
+            uses.append({"scene": u["scene"], "segments": _segments(u["template"], values, ruby_fn)})
+        if uses:
+            text = PLACEHOLDER.sub(lambda m: values[m.group(1)], f["form"])
+            out.append({"id": f["id"], "level": f["level"], "name": f["name"], "how": f["how"], "text": text,
+                        "ruby": ruby_fn(text), "uses": uses})
+    return {"word": word, "kana": entry.get("kana", ""), "zh": entry.get("zh", ""), "cls": cls,
+            "cls_zh": CLS_ZH[cls], "forms": out}
+
+
+def build_all(words, forms, ruby_fn, log=print):
+    out = []
+    for e in words:
+        if classify(e["word"]) is None:
+            log(f"变形脑图：无法判断「{e['word']}」的词类，已跳过")
+            continue
+        out.append(build_map(e, forms, ruby_fn))
+    return out

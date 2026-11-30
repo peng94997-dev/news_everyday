@@ -1,4 +1,4 @@
-import sys, unittest
+import json, sys, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,6 +73,103 @@ class RulesTest(unittest.TestCase):
         g = cj.conjugate("学生", "noun")
         self.assertEqual((g["janai"], g["no"], g["de"], g["janakatta"]),
                          ("学生じゃない", "学生の", "学生で", "学生じゃなかった"))
+
+
+PLAIN = lambda s: [[s, ""]]
+SPEC_IDS = {
+    "verb": {"dict": "N5", "masu": "N5", "te": "N5", "ta": "N5", "nai": "N5", "tai": "N5", "mashou": "N5",
+             "pot": "N4", "vol": "N4", "ba": "N4", "tara": "N4", "passive": "N4"},
+    "i-adj": {"desu": "N5", "kunai": "N5", "katta": "N5", "kunakatta": "N5", "kute": "N5", "ku": "N5",
+              "kereba": "N4", "sou": "N4"},
+    "na-adj": {"desu": "N5", "janai": "N5", "datta": "N5", "janakatta": "N5", "na": "N5", "de": "N5", "ni": "N5",
+               "nara": "N4", "sou": "N4"},
+    "noun": {"desu": "N5", "janai": "N5", "datta": "N5", "janakatta": "N5", "no": "N5", "de": "N5", "nara": "N4"},
+}
+
+
+def forms():
+    return json.loads(cj.FORMS_PATH.read_text())
+
+
+def words():
+    return json.loads(cj.WORDS_PATH.read_text())
+
+
+def entry(word):
+    return next(w for w in words() if w["word"] == word)
+
+
+def joined(use):
+    return "".join(seg["text"] for seg in use["segments"])
+
+
+class MapTest(unittest.TestCase):
+    def test_forms_cover_spec_ids(self):
+        f = forms()
+        for cls, ids in SPEC_IDS.items():
+            with self.subTest(cls=cls):
+                self.assertEqual({x["id"]: x["level"] for x in f[cls]}, ids)
+                for x in f[cls]:
+                    self.assertTrue(2 <= len(x["uses"]) <= 4, x["id"])
+
+    def test_every_word_classifies(self):
+        ws = words()
+        self.assertTrue(20 <= len(ws) <= 30)
+        for w in ws:
+            with self.subTest(word=w["word"]):
+                cls = cj.classify(w["word"])
+                self.assertIsNotNone(cls)
+                if cls in ("godan", "ichidan", "suru", "kuru"):
+                    self.assertIn("volitional", w)
+        need = {"食べる", "飲む", "書く", "開ける", "走る", "見る", "行く", "来る", "する", "勉強する", "買う", "待つ",
+                "話す", "泳ぐ", "帰る", "起きる", "寝る", "降る", "高い", "いい", "静か", "学生"}
+        self.assertTrue(need <= {w["word"] for w in ws})
+        self.assertIs(entry("降る")["volitional"], False)
+
+    def _te_use(self, word, sentence):
+        m = cj.build_map(entry(word), forms(), PLAIN)
+        te = next(x for x in m["forms"] if x["id"] == "te")
+        return next(u for u in te["uses"] if joined(u) == sentence)
+
+    def test_template_fills(self):
+        self.assertTrue(self._te_use("開ける", "窓を開けてください"))
+
+    def test_example_segments(self):
+        u = self._te_use("開ける", "窓を開けてください")
+        self.assertEqual([(s["text"], s["hit"]) for s in u["segments"]],
+                         [("窓を", False), ("開けて", True), ("ください", False)])
+
+    def test_nonvolitional_skips_requests(self):
+        m = cj.build_map(entry("降る"), forms(), PLAIN)
+        banned = ("降ってください", "降りたい", "降りましょう", "降りませんか", "降らないでください", "降れる")
+        for f in m["forms"]:
+            for u in f["uses"]:
+                self.assertFalse(any(x in joined(u) for x in banned), joined(u))  # 降る 自体への依頼・願望・可能は作らない
+
+    def test_no_placeholder_left(self):
+        for m in cj.build_all(words(), forms(), PLAIN, log=lambda s: None):
+            for f in m["forms"]:
+                self.assertNotRegex(f["text"], r"[{}]")
+                for u in f["uses"]:
+                    self.assertNotRegex(joined(u), r"[{}]", (m["word"], f["id"]))
+
+    def test_content_sanity(self):
+        import re
+        all_sent = [joined(u) for m in cj.build_all(words(), forms(), PLAIN, log=lambda s: None)
+                    for f in m["forms"] for u in f["uses"]]
+        self.assertFalse([x for x in all_sent if re.search(r"を(でき|[^、]*られ(る|ない)$|[^、]*[えけせてねへめれげべ]る$)", x)
+                          and ("可能" in x or "でき" in x)])
+        self.assertNotIn("一人で宿題をできる", all_sent)
+        self.assertIn("一人で宿題ができる", all_sent)
+        self.assertIn("一人でご飯が食べられる", all_sent)
+        self.assertFalse([x for x in all_sent if "明日" in x and re.search(r"(だった|かった|でした|なかった)", x)])
+        self.assertIn("昨日、友達にご飯を食べられた", all_sent)
+
+    def test_unclassifiable_word_skipped(self):
+        msgs = []
+        out = cj.build_all([{"word": "xyzq", "kana": "", "zh": ""}, entry("食べる")], forms(), PLAIN, log=msgs.append)
+        self.assertEqual([m["word"] for m in out], ["食べる"])
+        self.assertTrue(any("xyzq" in m for m in msgs))
 
 
 if __name__ == "__main__":

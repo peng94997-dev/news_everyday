@@ -1,0 +1,199 @@
+[
+ {
+  "word": "食べる",
+  "kana": "たべる",
+  "zh": "吃",
+  "volitional": true,
+  "obj": "ご飯を"
+ },
+ {
+  "word": "飲む",
+  "kana": "のむ",
+  "zh": "喝",
+  "volitional": true,
+  "obj": "水を"
+ },
+ {
+  "word": "書く",
+  "kana": "かく",
+  "zh": "写",
+  "volitional": true,
+  "obj": "手紙を"
+ },
+ {
+  "word": "開ける",
+  "kana": "あける",
+  "zh": "打开",
+  "volitional": true,
+  "obj": "窓を"
+ },
+ {
+  "word": "走る",
+  "kana": "はしる",
+  "zh": "跑",
+  "volitional": true
+ },
+ {
+  "word": "見る",
+  "kana": "みる",
+  "zh": "看",
+  "volitional": true,
+  "obj": "映画を"
+ },
+ {
+  "word": "読む",
+  "kana": "よむ",
+  "zh": "读",
+  "volitional": true,
+  "obj": "本を"
+ },
+ {
+  "word": "聞く",
+  "kana": "きく",
+  "zh": "听；问",
+  "volitional": true,
+  "obj": "音楽を"
+ },
+ {
+  "word": "行く",
+  "kana": "いく",
+  "zh": "去",
+  "volitional": true,
+  "obj": "学校に"
+ },
+ {
+  "word": "来る",
+  "kana": "くる",
+  "zh": "来",
+  "volitional": true,
+  "obj": "ここに"
+ },
+ {
+  "word": "する",
+  "kana": "する",
+  "zh": "做",
+  "volitional": true,
+  "obj": "宿題を"
+ },
+ {
+  "word": "勉強する",
+  "kana": "べんきょうする",
+  "zh": "学习",
+  "volitional": true,
+  "obj": "日本語を"
+ },
+ {
+  "word": "買う",
+  "kana": "かう",
+  "zh": "买",
+  "volitional": true,
+  "obj": "本を"
+ },
+ {
+  "word": "待つ",
+  "kana": "まつ",
+  "zh": "等",
+  "volitional": true,
+  "obj": "友達を"
+ },
+ {
+  "word": "話す",
+  "kana": "はなす",
+  "zh": "说",
+  "volitional": true,
+  "obj": "日本語を"
+ },
+ {
+  "word": "泳ぐ",
+  "kana": "およぐ",
+  "zh": "游泳",
+  "volitional": true,
+  "obj": "海で"
+ },
+ {
+  "word": "帰る",
+  "kana": "かえる",
+  "zh": "回去",
+  "volitional": true,
+  "obj": "家に"
+ },
+ {
+  "word": "起きる",
+  "kana": "おきる",
+  "zh": "起床",
+  "volitional": true
+ },
+ {
+  "word": "寝る",
+  "kana": "ねる",
+  "zh": "睡觉",
+  "volitional": true
+ },
+ {
+  "word": "降る",
+  "kana": "ふる",
+  "zh": "（雨、雪）下",
+  "volitional": false,
+  "obj": "雨が"
+ },
+ {
+  "word": "高い",
+  "kana": "たかい",
+  "zh": "贵；高",
+  "subj": "この本は"
+ },
+ {
+  "word": "いい",
+  "kana": "いい",
+  "zh": "好",
+  "subj": "天気が"
+ },
+ {
+  "word": "寒い",
+  "kana": "さむい",
+  "zh": "冷",
+  "subj": "今日は"
+ },
+ {
+  "word": "おいしい",
+  "kana": "おいしい",
+  "zh": "好吃",
+  "subj": "このケーキは"
+ },
+ {
+  "word": "静か",
+  "kana": "しずか",
+  "zh": "安静",
+  "subj": "この町は"
+ },
+ {
+  "word": "好き",
+  "kana": "すき",
+  "zh": "喜欢",
+  "subj": "日本語が"
+ },
+ {
+  "word": "元気",
+  "kana": "げんき",
+  "zh": "精神；健康",
+  "subj": "母は"
+ },
+ {
+  "word": "学生",
+  "kana": "がくせい",
+  "zh": "学生",
+  "subj": "私は"
+ },
+ {
+  "word": "雨",
+  "kana": "あめ",
+  "zh": "雨",
+  "subj": "外は"
+ },
+ {
+  "word": "先生",
+  "kana": "せんせい",
+  "zh": "老师",
+  "subj": "あの人は"
+ }
+]
