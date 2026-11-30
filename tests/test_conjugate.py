@@ -1,4 +1,4 @@
-import json, sys, unittest
+import json, re, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -170,6 +170,36 @@ class MapTest(unittest.TestCase):
         out = cj.build_all([{"word": "xyzq", "kana": "", "zh": ""}, entry("食べる")], forms(), PLAIN, log=msgs.append)
         self.assertEqual([m["word"] for m in out], ["食べる"])
         self.assertTrue(any("xyzq" in m for m in msgs))
+
+
+class PageTest(unittest.TestCase):
+    def test_kuru_readings(self):
+        import fetch_news  # 実際の注音関数（janome は 来られる の 来 を「きた」と読む）
+        m = cj.build_map(entry("来る"), forms(), fetch_news.furigana)
+        expect = {"dict": "く", "masu": "き", "te": "き", "ta": "き", "nai": "こ", "tai": "き", "mashou": "き",
+                  "pot": "こ", "vol": "こ", "ba": "く", "tara": "き"}
+        got = {f["id"]: f for f in m["forms"]}
+        for fid, reading in expect.items():
+            with self.subTest(form=fid):
+                self.assertEqual(got[fid]["ruby"][0], ["来", reading])
+                hit = next(s for u in got[fid]["uses"] for s in u["segments"] if s["hit"])
+                self.assertEqual(hit["ruby"][0], ["来", reading])
+
+    def test_write_page(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = cj.write_page(Path(d), PLAIN, "/*css*/", log=lambda s: None)
+            html = path.read_text()
+        self.assertEqual(path.name, "conjugation.html")
+        self.assertIn("食べて", html)
+        self.assertIn("N4", html)
+        self.assertNotIn("/*__DATA__*/", html)
+        self.assertNotIn("{te}", html)
+
+    def test_page_is_self_contained(self):
+        t = cj.CONJUGATION_TEMPLATE
+        self.assertNotIn("fetch(", t)
+        for m in re.finditer("localStorage", t):
+            self.assertIn("try", t[max(0, m.start() - 80):m.start()])
 
 
 if __name__ == "__main__":
