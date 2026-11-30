@@ -56,7 +56,8 @@
     },
     {
      "scene": "正在…",
-     "template": "今、{obj}{te}います"
+     "template": "今、{obj}{te}います",
+     "state_scene": "已经…（现在的状态）"
     },
     {
      "scene": "可以…吗",
@@ -228,18 +229,8 @@
    "name": "被动形",
    "how": "五段：う段→あ段＋れる；一段：去掉る＋られる；する→される；来る→来られる",
    "form": "{passive}",
-   "uses": [
-    {
-     "scene": "被…",
-     "template": "友達に{obj}{passive}",
-     "needs": "object"
-    },
-    {
-     "scene": "被…了",
-     "template": "昨日、友達に{obj}{passive_ta}",
-     "needs": "object"
-    }
-   ]
+   "uses": [],
+   "from_word": true
   }
  ],
  "i-adj": [
@@ -428,7 +419,7 @@
     },
     {
      "scene": "以前…（礼貌）",
-     "template": "前は{dict}でした"
+     "template": "前は{deshita}"
     }
    ]
   },
@@ -583,7 +574,7 @@
     },
     {
      "scene": "以前是…（礼貌）",
-     "template": "前は{dict}でした"
+     "template": "前は{deshita}"
     }
    ]
   },
@@ -600,7 +591,7 @@
     },
     {
      "scene": "以前不是…（礼貌）",
-     "template": "前は{dict}じゃなかったです"
+     "template": "前は{janakatta_desu}"
     }
    ]
   },

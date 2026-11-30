@@ -110,7 +110,8 @@ class MapTest(unittest.TestCase):
             with self.subTest(cls=cls):
                 self.assertEqual({x["id"]: x["level"] for x in f[cls]}, ids)
                 for x in f[cls]:
-                    self.assertTrue(2 <= len(x["uses"]) <= 4, x["id"])
+                    if not x.get("from_word"):  # 受身の例文は単語ごと（everyday_words.json の passive）
+                        self.assertTrue(2 <= len(x["uses"]) <= 4, x["id"])
 
     def test_every_word_classifies(self):
         ws = words()
@@ -163,13 +164,81 @@ class MapTest(unittest.TestCase):
         self.assertIn("一人で宿題ができる", all_sent)
         self.assertIn("一人でご飯が食べられる", all_sent)
         self.assertFalse([x for x in all_sent if "明日" in x and re.search(r"(だった|かった|でした|なかった)", x)])
-        self.assertIn("昨日、友達にご飯を食べられた", all_sent)
+        self.assertIn("妹にケーキを食べられた", all_sent)
 
     def test_unclassifiable_word_skipped(self):
         msgs = []
         out = cj.build_all([{"word": "xyzq", "kana": "", "zh": ""}, entry("食べる")], forms(), PLAIN, log=msgs.append)
         self.assertEqual([m["word"] for m in out], ["食べる"])
         self.assertTrue(any("xyzq" in m for m in msgs))
+
+
+def real_map(word):
+    import fetch_news
+    return cj.build_map(entry(word), forms(), fetch_news.furigana)
+
+
+def use_by_text(m, sentence):
+    return next(u for f in m["forms"] for u in f["uses"] if joined(u) == sentence)
+
+
+def pairs(use):
+    return [tuple(p) for s in use["segments"] for p in s["ruby"]]
+
+
+class ReviewFixTest(unittest.TestCase):
+    def test_verb_reading_from_entry(self):
+        m = real_map("降る")
+        masu = next(f for f in m["forms"] if f["id"] == "masu")
+        self.assertEqual(masu["ruby"][0], ["降", "ふ"])
+        self.assertIn(("降", "ふ"), pairs(use_by_text(m, "毎日雨が降ります")))
+
+    def test_context_readings(self):
+        expect = [("読む", "毎日本を読む", [("毎日", "まいにち"), ("本", "ほん")]),
+                  ("飲む", "毎日水を飲む", [("水", "みず")]),
+                  ("帰る", "毎日家に帰る", [("家", "いえ")]),
+                  ("降る", "毎日雨が降る", [("雨", "あめ")]),
+                  ("食べる", "一人でご飯が食べられる", [("一人", "ひとり")])]
+        for word, sentence, want in expect:
+            with self.subTest(sentence=sentence):
+                got = pairs(use_by_text(real_map(word), sentence))
+                for p in want:
+                    self.assertIn(p, got)
+
+    def test_passive_only_opt_in(self):
+        ids = lambda w: {f["id"] for f in cj.build_map(entry(w), forms(), PLAIN)["forms"]}
+        self.assertNotIn("passive", ids("待つ"))
+        m = cj.build_map(entry("食べる"), forms(), PLAIN)
+        self.assertIn("妹にケーキを食べられた", [joined(u) for f in m["forms"] if f["id"] == "passive" for u in f["uses"]])
+        m = cj.build_map(entry("降る"), forms(), PLAIN)
+        self.assertIn("雨に降られた", [joined(u) for f in m["forms"] if f["id"] == "passive" for u in f["uses"]])
+
+    def test_te_iru_state_label(self):
+        scene = lambda w, s: next(u["scene"] for f in cj.build_map(entry(w), forms(), PLAIN)["forms"]
+                                  for u in f["uses"] if joined(u) == s)
+        self.assertEqual(scene("行く", "今、学校に行っています"), "已经…（现在的状态）")
+        self.assertEqual(scene("食べる", "今、ご飯を食べています"), "正在…")
+
+    def test_animate_object_potential(self):
+        sent = [joined(u) for f in cj.build_map(entry("待つ"), forms(), PLAIN)["forms"] for u in f["uses"]]
+        self.assertIn("一人で友達を待てる", sent)
+        self.assertNotIn("一人で友達が待てる", sent)
+
+    def test_polite_past_highlight(self):
+        m = cj.build_map(entry("静か"), forms(), PLAIN)
+        u = next(u for f in m["forms"] for u in f["uses"] if joined(u) == "前は静かでした")
+        self.assertEqual([s["text"] for s in u["segments"] if s["hit"]], ["静かでした"])
+
+
+    def test_all_context_kanji_have_fixed_readings(self):
+        # 文脈・定型部分の漢字はすべて固定の読み表にある（janome の誤読に頼らない）
+        for m in cj.build_all(words(), forms(), PLAIN, log=lambda s: None):
+            for f in m["forms"]:
+                for u in f["uses"]:
+                    for seg in u["segments"]:
+                        if not seg["hit"]:
+                            with self.subTest(word=m["word"], text=seg["text"]):
+                                cj.known_ruby(seg["text"])
 
 
 class PageTest(unittest.TestCase):

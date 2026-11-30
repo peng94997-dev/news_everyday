@@ -4,7 +4,10 @@
   "kana": "たべる",
   "zh": "吃",
   "volitional": true,
-  "obj": "ご飯を"
+  "obj": "ご飯を",
+  "passive": [
+   "妹にケーキを{passive_ta}"
+  ]
  },
  {
   "word": "飲む",
@@ -18,7 +21,10 @@
   "kana": "かく",
   "zh": "写",
   "volitional": true,
-  "obj": "手紙を"
+  "obj": "手紙を",
+  "passive": [
+   "この手紙は英語で{passive_ta}"
+  ]
  },
  {
   "word": "開ける",
@@ -38,35 +44,46 @@
   "kana": "みる",
   "zh": "看",
   "volitional": true,
-  "obj": "映画を"
+  "obj": "映画を",
+  "passive": [
+   "みんなに{passive}"
+  ]
  },
  {
   "word": "読む",
   "kana": "よむ",
   "zh": "读",
   "volitional": true,
-  "obj": "本を"
+  "obj": "本を",
+  "passive": [
+   "母に日記を{passive_ta}"
+  ]
  },
  {
   "word": "聞く",
   "kana": "きく",
   "zh": "听；问",
   "volitional": true,
-  "obj": "音楽を"
+  "obj": "音楽を",
+  "passive": [
+   "先生に名前を{passive_ta}"
+  ]
  },
  {
   "word": "行く",
   "kana": "いく",
   "zh": "去",
   "volitional": true,
-  "obj": "学校に"
+  "obj": "学校に",
+  "te_iru": "state"
  },
  {
   "word": "来る",
   "kana": "くる",
   "zh": "来",
   "volitional": true,
-  "obj": "ここに"
+  "obj": "ここに",
+  "te_iru": "state"
  },
  {
   "word": "する",
@@ -94,7 +111,8 @@
   "kana": "まつ",
   "zh": "等",
   "volitional": true,
-  "obj": "友達を"
+  "obj": "友達を",
+  "animate": true
  },
  {
   "word": "話す",
@@ -115,13 +133,15 @@
   "kana": "かえる",
   "zh": "回去",
   "volitional": true,
-  "obj": "家に"
+  "obj": "家に",
+  "te_iru": "state"
  },
  {
   "word": "起きる",
   "kana": "おきる",
   "zh": "起床",
-  "volitional": true
+  "volitional": true,
+  "te_iru": "state"
  },
  {
   "word": "寝る",
@@ -134,7 +154,10 @@
   "kana": "ふる",
   "zh": "（雨、雪）下",
   "volitional": false,
-  "obj": "雨が"
+  "obj": "雨が",
+  "passive": [
+   "雨に{passive_ta}"
+  ]
  },
  {
   "word": "高い",

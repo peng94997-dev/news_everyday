@@ -107,6 +107,8 @@ CONTEXT_KEYS = ("obj", "obj_ga", "subj")  # 例文の文脈（強調しない）
 
 def _derived(cls, c):
     """テンプレート用の派生形（ません・たい・ないで など）。"""
+    if cls in ("na-adj", "noun"):
+        return {"deshita": c["dict"] + "でした", "janakatta_desu": c["janakatta"] + "です"}
     if cls not in VERB_CLS:
         return {}
     s, nai = c["stem"], c["nai"]
@@ -120,14 +122,68 @@ KURU_DERIVED = {"masen": "き", "mashita": "き", "tai": "き", "takunai": "き"
                 "naide": "こ", "nakatta": "こ", "pot_nai": "こ", "passive_ta": "こ"}
 
 
-def _ruby_for(text, key, cls, ruby_fn):
-    reading = (KURU_KANA.get(key) or KURU_DERIVED.get(key)) if cls == "kuru" and key else None
-    if reading and text.startswith("来"):
-        return [["来", reading]] + (ruby_fn(text[1:]) if text[1:] else [])
-    return ruby_fn(text)
+# 例文の文脈・定型部分の読み（janome は 雨→う、水→すい、一人→いちにん などと誤読するので固定で持つ）
+KNOWN = {"毎日": "まいにち", "今日": "きょう", "昨日": "きのう", "今": "いま", "前": "まえ", "後": "あと", "電話": "でんわ",
+         "一人": "ひとり", "一緒": "いっしょ", "大丈夫": "だいじょうぶ", "友達": "ともだち", "妹": "いもうと",
+         "先生": "せんせい", "名前": "なまえ", "母": "はは", "日記": "にっき", "英語": "えいご", "手紙": "てがみ",
+         "窓": "まど", "水": "みず", "本": "ほん", "映画": "えいが", "音楽": "おんがく", "学校": "がっこう",
+         "宿題": "しゅくだい", "日本語": "にほんご", "海": "うみ", "家": "いえ", "雨": "あめ", "飯": "はん", "人": "ひと",
+         "外": "そと", "天気": "てんき", "町": "まち", "私": "わたし", "雪": "ゆき"}
+KNOWN_OKURI = {"教え": ("教", "おし"), "思": ("思", "おも"), "好き": ("好", "す"), "話を": ("話", "はなし"),
+               "話し": ("話", "はな"), "行き": ("行", "い"), "寝": ("寝", "ね")}
+KANJI = re.compile(r"[一-鿿々]")
 
 
-def _segments(template, values, ruby_fn, cls=None):
+def known_ruby(text):
+    """固定の読み表で注音する。表に無い漢字があれば KeyError。"""
+    out, i = [], 0
+    keys = sorted(list(KNOWN) + list(KNOWN_OKURI), key=len, reverse=True)
+    while i < len(text):
+        k = next((k for k in keys if text.startswith(k, i)), None)
+        if k in KNOWN:
+            out.append([k, KNOWN[k]])
+        elif k:
+            kj, r = KNOWN_OKURI[k]
+            out += [[kj, r], [k[len(kj):], ""]] if len(k) > len(kj) else [[kj, r]]
+        elif KANJI.match(text[i]):
+            raise KeyError(text[i])
+        else:
+            out.append([text[i], ""])
+        i += len(k) if k else 1
+    merged = []
+    for t, r in out:  # 読みの無い連続部分はまとめる
+        if merged and not r and not merged[-1][1]:
+            merged[-1][0] += t
+        elif t:
+            merged.append([t, r])
+    return merged
+
+
+def _stem_reading(entry):
+    """単語の漢字部分とその読み（降る/ふる → 降・ふ、勉強する/べんきょうする → 勉強・べんきょう）。"""
+    w, k = entry["word"], entry.get("kana", "")
+    n = 0
+    while n < min(len(w), len(k)) and w[-1 - n] == k[-1 - n]:
+        n += 1
+    head, reading = w[:len(w) - n], k[:len(k) - n]
+    return (head, reading) if head and reading and all(KANJI.match(c) for c in head) else None
+
+
+def _ruby_for(text, key, cls, ruby_fn, stem=None):
+    if key and cls == "kuru" and text.startswith("来"):
+        reading = KURU_KANA.get(key) or KURU_DERIVED.get(key)
+        if reading:
+            return [["来", reading]] + ([[text[1:], ""]] if text[1:] else [])
+    if key and key not in CONTEXT_KEYS and stem and text.startswith(stem[0]) and not KANJI.search(text[len(stem[0]):]):
+        rest = text[len(stem[0]):]
+        return [[stem[0], stem[1]]] + ([[rest, ""]] if rest else [])  # 活用形：単語自身の読みを使う
+    try:
+        return known_ruby(text)
+    except KeyError:
+        return ruby_fn(text)
+
+
+def _segments(template, values, ruby_fn, cls=None, stem=None):
     """テンプレートを片段に分ける。活用形の占位符だけ hit=True。"""
     segs, pos = [], 0
     for m in PLACEHOLDER.finditer(template):
@@ -144,7 +200,7 @@ def _segments(template, values, ruby_fn, cls=None):
             merged[-1] = (merged[-1][0] + text, None)
         else:
             merged.append((text, None if plain else key))
-    return [{"text": t, "ruby": _ruby_for(t, k, cls, ruby_fn), "hit": k is not None} for t, k in merged]
+    return [{"text": t, "ruby": _ruby_for(t, k, cls, ruby_fn, stem), "hit": k is not None} for t, k in merged]
 
 
 def build_map(entry, forms, ruby_fn):
@@ -153,23 +209,27 @@ def build_map(entry, forms, ruby_fn):
     cls = classify(word)
     c = conjugate(word, cls)
     obj = entry.get("obj", "")
-    obj_ga = obj[:-1] + "が" if obj.endswith("を") else obj  # 可能形は「宿題ができる」のように が を使う
+    # 可能形は「宿題ができる」のように が を使う（人が目的語のときは を のまま：友達を待てる）
+    obj_ga = obj[:-1] + "が" if obj.endswith("を") and not entry.get("animate") else obj
+    stem = _stem_reading(entry)
     values = dict(c, **_derived(cls, c), obj=obj, obj_ga=obj_ga, subj=entry.get("subj", "これは"))
     out = []
     for f in forms["verb" if cls in VERB_CLS else cls]:
         uses = []
-        for u in f["uses"]:
+        src = [{"scene": "被…", "template": t} for t in entry.get("passive", [])] if f.get("from_word") else f["uses"]
+        for u in src:  # 受身は不自然な例文になりやすいので、単語ごとに用意したものだけ
             need = u.get("needs")
             if need == "volitional" and not entry.get("volitional"):
                 continue  # 自分でしない動作（降る など）に「〜てください」は作らない
             if need == "object" and not entry.get("obj", "").endswith("を"):
                 continue
-            uses.append({"scene": u["scene"], "segments": _segments(u["template"], values, ruby_fn, cls)})
+            scene = u.get("state_scene") if entry.get("te_iru") == "state" and u.get("state_scene") else u["scene"]
+            uses.append({"scene": scene, "segments": _segments(u["template"], values, ruby_fn, cls, stem)})
         if uses:
             key = PLACEHOLDER.fullmatch(f["form"]).group(1)
             text = values[key]
             out.append({"id": f["id"], "level": f["level"], "name": f["name"], "how": f["how"], "text": text,
-                        "ruby": _ruby_for(text, key, cls, ruby_fn), "uses": uses})
+                        "ruby": _ruby_for(text, key, cls, ruby_fn, stem), "uses": uses})
     return {"word": word, "kana": entry.get("kana", ""), "zh": entry.get("zh", ""), "cls": cls,
             "cls_zh": CLS_ZH[cls], "forms": out}
 
