@@ -37,7 +37,8 @@
   "word": "走る",
   "kana": "はしる",
   "zh": "跑",
-  "volitional": true
+  "volitional": true,
+  "humble": false
  },
  {
   "word": "見る",
@@ -67,7 +68,8 @@
   "obj": "音楽を",
   "passive": [
    "先生に名前を{passive_ta}"
-  ]
+  ],
+  "humble": false
  },
  {
   "word": "行く",
@@ -126,7 +128,8 @@
   "kana": "およぐ",
   "zh": "游泳",
   "volitional": true,
-  "obj": "海で"
+  "obj": "海で",
+  "humble": false
  },
  {
   "word": "帰る",
@@ -134,20 +137,23 @@
   "zh": "回去",
   "volitional": true,
   "obj": "家に",
-  "te_iru": "state"
+  "te_iru": "state",
+  "humble": false
  },
  {
   "word": "起きる",
   "kana": "おきる",
   "zh": "起床",
   "volitional": true,
-  "te_iru": "state"
+  "te_iru": "state",
+  "humble": false
  },
  {
   "word": "寝る",
   "kana": "ねる",
   "zh": "睡觉",
-  "volitional": true
+  "volitional": true,
+  "humble": false
  },
  {
   "word": "降る",

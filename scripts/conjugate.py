@@ -157,7 +157,7 @@ FORMS_PATH = ROOT / "data" / "conjugation_forms.json"
 WORDS_PATH = ROOT / "data" / "everyday_words.json"
 VERB_CLS = ("godan", "ichidan", "suru", "kuru")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
-CONTEXT_KEYS = ("obj", "obj_ga", "subj")  # 例文の文脈（強調しない）
+CONTEXT_KEYS = ("obj", "obj_ga", "subj", "causee")  # 例文の文脈（強調しない）
 
 
 def _derived(cls, c):
@@ -169,12 +169,19 @@ def _derived(cls, c):
     s, nai = c["stem"], c["nai"]
     return {"masen": s + "ません", "mashita": s + "ました", "tai": s + "たい", "takunai": s + "たくない",
             "mashou": s + "ましょう", "masenka": s + "ませんか", "naide": nai + "で", "nakatta": nai[:-1] + "かった",
-            "pot_nai": c["pot"][:-1] + "ない", "passive_ta": c["passive"][:-1] + "た"}
+            "pot_nai": c["pot"][:-1] + "ない", "passive_ta": c["passive"][:-1] + "た",
+            "nasai": s + "なさい", "caus_te": c["caus"][:-1] + "て", "teoku": c["te"] + "おく",
+            "teoku_masu": c["te"] + "おきます", "temiru": c["te"] + "みる", "temitai": c["te"] + "みたい",
+            "teshimau": c["te"] + "しまう", "teshimatta": c["te"] + "しまった", "sugita": s + "すぎた",
+            "sugi_naide": s + "すぎないで"}
 
 
 # 来る の派生形の読み（janome は 来られる の 来 を「きた」と読むので、規則表から付ける）
 KURU_DERIVED = {"masen": "き", "mashita": "き", "tai": "き", "takunai": "き", "mashou": "き", "masenka": "き",
-                "naide": "こ", "nakatta": "こ", "pot_nai": "こ", "passive_ta": "こ"}
+                "naide": "こ", "nakatta": "こ", "pot_nai": "こ", "passive_ta": "こ",
+                "imp": "こ", "caus": "こ", "caus_te": "こ", "proh": "く", "sugiru": "き", "nasai": "き", "teoku": "き",
+                "teoku_masu": "き", "temiru": "き", "temitai": "き", "teshimau": "き", "teshimatta": "き",
+                "sugita": "き", "sugi_naide": "き"}
 
 
 # 例文の文脈・定型部分の読み（janome は 雨→う、水→すい、一人→いちにん などと誤読するので固定で持つ）
@@ -184,8 +191,12 @@ KNOWN = {"毎日": "まいにち", "今日": "きょう", "昨日": "きのう",
          "窓": "まど", "水": "みず", "本": "ほん", "映画": "えいが", "音楽": "おんがく", "学校": "がっこう",
          "宿題": "しゅくだい", "日本語": "にほんご", "海": "うみ", "家": "いえ", "雨": "あめ", "飯": "はん", "人": "ひと",
          "外": "そと", "天気": "てんき", "町": "まち", "私": "わたし", "雪": "ゆき"}
+KNOWN.update({"子": "こ", "覧": "らん", "拝見": "はいけん", "明日": "あした"})
 KNOWN_OKURI = {"教え": ("教", "おし"), "思": ("思", "おも"), "好き": ("好", "す"), "話を": ("話", "はなし"),
-               "話し": ("話", "はな"), "行き": ("行", "い"), "寝": ("寝", "ね")}
+               "話し": ("話", "はな"), "行き": ("行", "い"), "寝": ("寝", "ね"), "言わ": ("言", "い"),
+               "早く": ("早", "はや"), "比べ": ("比", "くら"), "休み": ("休", "やす"), "参": ("参", "まい"),
+               "伺": ("伺", "うかが"), "申": ("申", "もう"),
+               "召し上が": [("召", "め"), ("し", ""), ("上", "あ"), ("が", "")]}
 KANJI = re.compile(r"[一-鿿々]")
 
 
@@ -198,8 +209,12 @@ def known_ruby(text):
         if k in KNOWN:
             out.append([k, KNOWN[k]])
         elif k:
-            kj, r = KNOWN_OKURI[k]
-            out += [[kj, r], [k[len(kj):], ""]] if len(k) > len(kj) else [[kj, r]]
+            v = KNOWN_OKURI[k]
+            if isinstance(v, list):  # 複数の読み（召(め)し上(あ)が）
+                out += [list(p) for p in v]
+            else:
+                kj, r = v
+                out += [[kj, r], [k[len(kj):], ""]] if len(k) > len(kj) else [[kj, r]]
         elif KANJI.match(text[i]):
             raise KeyError(text[i])
         else:
@@ -229,9 +244,12 @@ def _ruby_for(text, key, cls, ruby_fn, stem=None):
         reading = KURU_KANA.get(key) or KURU_DERIVED.get(key)
         if reading:
             return [["来", reading]] + ([[text[1:], ""]] if text[1:] else [])
-    if key and key not in CONTEXT_KEYS and stem and text.startswith(stem[0]) and not KANJI.search(text[len(stem[0]):]):
-        rest = text[len(stem[0]):]
-        return [[stem[0], stem[1]]] + ([[rest, ""]] if rest else [])  # 活用形：単語自身の読みを使う
+    if key and key not in CONTEXT_KEYS and stem:
+        pre = "お" if text.startswith("お" + stem[0]) else ""  # お書きになる
+        body = text[len(pre):]
+        if body.startswith(stem[0]) and not KANJI.search(body[len(stem[0]):]):
+            rest = body[len(stem[0]):]  # 活用形：単語自身の読みを使う
+            return ([[pre, ""]] if pre else []) + [[stem[0], stem[1]]] + ([[rest, ""]] if rest else [])
     try:
         return known_ruby(text)
     except KeyError:
@@ -267,22 +285,30 @@ def build_map(entry, forms, ruby_fn):
     # 可能形は「宿題ができる」のように が を使う（人が目的語のときは を のまま：友達を待てる）
     obj_ga = obj[:-1] + "が" if obj.endswith("を") and not entry.get("animate") else obj
     stem = _stem_reading(entry)
-    values = dict(c, **_derived(cls, c), obj=obj, obj_ga=obj_ga, subj=entry.get("subj", "これは"))
+    causee = "子どもに" if obj.endswith("を") else "子どもを"  # 使役：他動詞は に、自動詞は を
+    values = dict(c, **_derived(cls, c), obj=obj, obj_ga=obj_ga, subj=entry.get("subj", "これは"), causee=causee)
     out = []
     for f in forms["verb" if cls in VERB_CLS else cls]:
         uses = []
         src = [{"scene": "被…", "template": t} for t in entry.get("passive", [])] if f.get("from_word") else f["uses"]
         for u in src:  # 受身は不自然な例文になりやすいので、単語ごとに用意したものだけ
-            need = u.get("needs")
-            if need == "volitional" and not entry.get("volitional"):
+            needs = u.get("needs") or []
+            needs = [needs] if isinstance(needs, str) else needs
+            if "volitional" in needs and not entry.get("volitional"):
                 continue  # 自分でしない動作（降る など）に「〜てください」は作らない
-            if need == "object" and not entry.get("obj", "").endswith("を"):
+            if "object" in needs and not entry.get("obj", "").endswith("を"):
                 continue
+            if "humble" in needs and entry.get("humble") is False:
+                continue  # お走りします のような謙譲語は作らない
+            if any(values.get(k) is None for k in PLACEHOLDER.findall(u["template"])):
+                continue  # 作れない形（お見になる など）は出さない
             scene = u.get("state_scene") if entry.get("te_iru") == "state" and u.get("state_scene") else u["scene"]
             uses.append({"scene": scene, "segments": _segments(u["template"], values, ruby_fn, cls, stem)})
         if uses:
             key = PLACEHOLDER.fullmatch(f["form"]).group(1)
             text = values[key]
+            if text is None:
+                continue
             out.append({"id": f["id"], "level": f["level"], "name": f["name"], "how": f["how"], "text": text,
                         "ruby": _ruby_for(text, key, cls, ruby_fn, stem), "uses": uses})
     return {"word": word, "kana": entry.get("kana", ""), "zh": entry.get("zh", ""), "cls": cls,

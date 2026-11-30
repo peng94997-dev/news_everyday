@@ -231,6 +231,185 @@
    "form": "{passive}",
    "uses": [],
    "from_word": true
+  },
+  {
+   "id": "imp",
+   "level": "N4",
+   "name": "命令形",
+   "how": "五段：う段→え段（書け）；一段：去掉る＋ろ（食べろ）；する→しろ；来る→来い（こい）。对人直接说很不客气",
+   "form": "{imp}",
+   "uses": [
+    {
+     "scene": "语气很冲：快…！",
+     "template": "早く{obj}{imp}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "被人这样说",
+     "template": "「{obj}{imp}」と言われた",
+     "needs": "volitional"
+    },
+    {
+     "scene": "父母对孩子说（〜なさい，比命令形温和）",
+     "template": "{obj}{nasai}",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "proh",
+   "level": "N4",
+   "name": "禁止形",
+   "how": "原形＋な（書くな）。语气很冲，多用于标志、口号",
+   "form": "{proh}",
+   "uses": [
+    {
+     "scene": "别…（语气很冲）",
+     "template": "{obj}{proh}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "被人这样说",
+     "template": "「{obj}{proh}」と言われた",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "caus",
+   "level": "N4",
+   "name": "使役形",
+   "how": "五段：う段→あ段＋せる（書かせる）；一段：去掉る＋させる；する→させる；来る→来させる（こさせる）。人用に（有宾语时：子どもにご飯を食べさせる）或を（没有宾语时：子どもを走らせる）",
+   "form": "{caus}",
+   "uses": [
+    {
+     "scene": "让／叫某人…",
+     "template": "{causee}{obj}{caus}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "请让我…",
+     "template": "{obj}{caus_te}ください",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "hon",
+   "level": "N4",
+   "name": "尊敬语",
+   "how": "特殊：いらっしゃる・召し上がる・ご覧になる・なさる…；其余：お＋ます词干＋になる（お書きになる）",
+   "form": "{hon}",
+   "uses": [
+    {
+     "scene": "说上级、客人在做…",
+     "template": "先生は{obj}{hon}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "礼貌地问对方",
+     "template": "{obj}{hon_masu}か",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "hum",
+   "level": "N4",
+   "name": "谦让语",
+   "how": "特殊：参る・いただく・拝见する・いたす…；其余：お＋ます词干＋する（お書きする）",
+   "form": "{hum}",
+   "uses": [
+    {
+     "scene": "我为对方做…",
+     "template": "私が{obj}{hum_masu}",
+     "needs": [
+      "volitional",
+      "humble"
+     ]
+    },
+    {
+     "scene": "（我）明天…",
+     "template": "明日、{obj}{hum_masu}",
+     "needs": [
+      "volitional",
+      "humble"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "teoku",
+   "level": "N4",
+   "name": "〜ておく",
+   "how": "て形＋おく：事先做好准备",
+   "form": "{teoku}",
+   "uses": [
+    {
+     "scene": "事先…好",
+     "template": "{obj}{teoku}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "先…好吧",
+     "template": "{obj}{teoku_masu}",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "temiru",
+   "level": "N4",
+   "name": "〜てみる",
+   "how": "て形＋みる：试着做",
+   "form": "{temiru}",
+   "uses": [
+    {
+     "scene": "试着…",
+     "template": "{obj}{temiru}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "想试试…",
+     "template": "{obj}{temitai}です",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "teshimau",
+   "level": "N4",
+   "name": "〜てしまう",
+   "how": "て形＋しまう：做完了／不小心做了（遗憾）",
+   "form": "{teshimau}",
+   "uses": [
+    {
+     "scene": "…完了／不小心…",
+     "template": "{obj}{teshimatta}"
+    },
+    {
+     "scene": "已经…了",
+     "template": "もう{obj}{teshimatta}"
+    }
+   ]
+  },
+  {
+   "id": "sugiru",
+   "level": "N4",
+   "name": "〜すぎる",
+   "how": "ます词干＋すぎる：太…、过度",
+   "form": "{sugiru}",
+   "uses": [
+    {
+     "scene": "…太多了",
+     "template": "昨日、{obj}{sugita}"
+    },
+    {
+     "scene": "别…太多",
+     "template": "{obj}{sugi_naide}ください",
+     "needs": "volitional"
+    }
+   ]
   }
  ],
  "i-adj": [
@@ -367,6 +546,40 @@
     {
      "scene": "看起来…啊",
      "template": "{sou}ですね"
+    }
+   ]
+  },
+  {
+   "id": "sa",
+   "level": "N4",
+   "name": "〜さ",
+   "how": "去掉い＋さ（いい→よさ）：把形容词变成名词",
+   "form": "{sa}",
+   "uses": [
+    {
+     "scene": "…的程度（名词）",
+     "template": "{sa}がちょうどいいです"
+    },
+    {
+     "scene": "比较…的程度",
+     "template": "{sa}を比べます"
+    }
+   ]
+  },
+  {
+   "id": "sugiru",
+   "level": "N4",
+   "name": "〜すぎる",
+   "how": "去掉い＋すぎる（いい→よすぎる）",
+   "form": "{sugiru}",
+   "uses": [
+    {
+     "scene": "太…了",
+     "template": "{subj}{sugiru}"
+    },
+    {
+     "scene": "太…了（礼貌）",
+     "template": "{subj}{sugimasu}"
     }
    ]
   }
@@ -522,6 +735,23 @@
     {
      "scene": "看起来…的人",
      "template": "{sou}な人です"
+    }
+   ]
+  },
+  {
+   "id": "sugiru",
+   "level": "N4",
+   "name": "〜すぎる",
+   "how": "词干＋すぎる",
+   "form": "{sugiru}",
+   "uses": [
+    {
+     "scene": "太…了",
+     "template": "{subj}{sugiru}"
+    },
+    {
+     "scene": "太…了（礼貌）",
+     "template": "{subj}{sugimasu}"
     }
    ]
   }

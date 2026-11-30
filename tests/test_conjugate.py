@@ -127,11 +127,13 @@ class N4RulesTest(unittest.TestCase):
 PLAIN = lambda s: [[s, ""]]
 SPEC_IDS = {
     "verb": {"dict": "N5", "masu": "N5", "te": "N5", "ta": "N5", "nai": "N5", "tai": "N5", "mashou": "N5",
-             "pot": "N4", "vol": "N4", "ba": "N4", "tara": "N4", "passive": "N4"},
+             "pot": "N4", "vol": "N4", "ba": "N4", "tara": "N4", "passive": "N4",
+             "imp": "N4", "proh": "N4", "caus": "N4", "hon": "N4", "hum": "N4", "teoku": "N4", "temiru": "N4",
+             "teshimau": "N4", "sugiru": "N4"},
     "i-adj": {"desu": "N5", "kunai": "N5", "katta": "N5", "kunakatta": "N5", "kute": "N5", "ku": "N5",
-              "kereba": "N4", "sou": "N4"},
+              "kereba": "N4", "sou": "N4", "sa": "N4", "sugiru": "N4"},
     "na-adj": {"desu": "N5", "janai": "N5", "datta": "N5", "janakatta": "N5", "na": "N5", "de": "N5", "ni": "N5",
-               "nara": "N4", "sou": "N4"},
+               "nara": "N4", "sou": "N4", "sugiru": "N4"},
     "noun": {"desu": "N5", "janai": "N5", "datta": "N5", "janakatta": "N5", "no": "N5", "de": "N5", "nara": "N4"},
 }
 
@@ -288,6 +290,50 @@ class ReviewFixTest(unittest.TestCase):
                         if not seg["hit"]:
                             with self.subTest(word=m["word"], text=seg["text"]):
                                 cj.known_ruby(seg["text"])
+
+
+class N4MapTest(unittest.TestCase):
+    def ids(self, w):
+        return {f["id"] for f in cj.build_map(entry(w), forms(), PLAIN)["forms"]}
+
+    def sentences(self, w, fid=None):
+        return [joined(u) for f in cj.build_map(entry(w), forms(), PLAIN)["forms"] if fid in (None, f["id"])
+                for u in f["uses"]]
+
+    def test_nonvolitional_n4(self):
+        got = self.ids("降る")
+        self.assertFalse({"imp", "proh", "hon", "hum", "teoku", "temiru"} & got)
+        self.assertTrue({"sugiru", "teshimau"} <= got)
+
+    def test_no_humble_for_flagged(self):
+        self.assertNotIn("hum", self.ids("走る"))
+        self.assertIn("お書きします", "".join(self.sentences("書く", "hum")))
+
+    def test_n4_examples(self):
+        s = self.sentences("食べる")
+        self.assertTrue(any(x.startswith("早くご飯を食べろ") for x in s))
+        for want in ("子どもにご飯を食べさせる", "先生はご飯を召し上がる", "私がご飯をいただきます"):
+            self.assertIn(want, s)
+        imp = next(f for f in cj.build_map(entry("食べる"), forms(), PLAIN)["forms"] if f["id"] == "imp")
+        self.assertIn("语气很冲", "".join(u["scene"] for u in imp["uses"]))
+
+    def test_causee_particle(self):
+        self.assertIn("子どもを走らせる", self.sentences("走る", "caus"))
+        self.assertIn("子どもをここに来させる", self.sentences("来る", "caus"))
+        self.assertIn("子どもにご飯を食べさせる", self.sentences("食べる", "caus"))
+        self.assertNotIn("hum", self.ids("聞く"))  # 音楽を伺います は誤り
+
+    def test_n4_readings(self):
+        import fetch_news
+        get = lambda w, fid: next(f for f in cj.build_map(entry(w), forms(), fetch_news.furigana)["forms"]
+                                  if f["id"] == fid)
+        self.assertEqual(get("書く", "hon")["ruby"], [["お", ""], ["書", "か"], ["きになる", ""]])
+        self.assertEqual(get("来る", "imp")["ruby"][0], ["来", "こ"])
+        self.assertEqual(get("来る", "caus")["ruby"][0], ["来", "こ"])
+        hon = [tuple(p) for p in get("食べる", "hon")["ruby"]]
+        self.assertIn(("召", "め"), hon)
+        self.assertIn(("上", "あ"), hon)
+        self.assertIn(("拝見", "はいけん"), [tuple(p) for p in get("見る", "hum")["ruby"]])
 
 
 class PageTest(unittest.TestCase):
