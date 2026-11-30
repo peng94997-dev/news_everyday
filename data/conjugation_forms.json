@@ -1,0 +1,650 @@
+{
+ "verb": [
+  {
+   "id": "dict",
+   "level": "N5",
+   "name": "辞书形",
+   "how": "原形，就是字典里的样子",
+   "form": "{dict}",
+   "uses": [
+    {
+     "scene": "平时说话（简体）",
+     "template": "毎日{obj}{dict}"
+    },
+    {
+     "scene": "…之前",
+     "template": "{obj}{dict}前に、電話します"
+    },
+    {
+     "scene": "喜欢…",
+     "template": "{obj}{dict}のが好きです"
+    }
+   ]
+  },
+  {
+   "id": "masu",
+   "level": "N5",
+   "name": "ます形",
+   "how": "五段：う段→い段＋ます；一段：去掉る＋ます；する→します；来る→来ます",
+   "form": "{masu}",
+   "uses": [
+    {
+     "scene": "礼貌地说",
+     "template": "毎日{obj}{masu}"
+    },
+    {
+     "scene": "不…（礼貌）",
+     "template": "今日は{obj}{masen}"
+    },
+    {
+     "scene": "…了（礼貌）",
+     "template": "昨日、{obj}{mashita}"
+    }
+   ]
+  },
+  {
+   "id": "te",
+   "level": "N5",
+   "name": "て形",
+   "how": "五段：く→いて、ぐ→いで、す→して、う・つ・る→って、ぬ・ぶ・む→んで（行く→行って）；一段：去掉る＋て",
+   "form": "{te}",
+   "uses": [
+    {
+     "scene": "请…",
+     "template": "{obj}{te}ください",
+     "needs": "volitional"
+    },
+    {
+     "scene": "正在…",
+     "template": "今、{obj}{te}います",
+     "state_scene": "已经…（现在的状态）"
+    },
+    {
+     "scene": "可以…吗",
+     "template": "{obj}{te}もいいですか",
+     "needs": "volitional"
+    },
+    {
+     "scene": "…之后再…",
+     "template": "{obj}{te}から、電話します"
+    }
+   ]
+  },
+  {
+   "id": "ta",
+   "level": "N5",
+   "name": "た形",
+   "how": "把て形的て→た、で→だ",
+   "form": "{ta}",
+   "uses": [
+    {
+     "scene": "…了（过去）",
+     "template": "昨日、{obj}{ta}"
+    },
+    {
+     "scene": "做过…（经验）",
+     "template": "前に{obj}{ta}ことがあります"
+    },
+    {
+     "scene": "…之后",
+     "template": "{obj}{ta}後で、電話します"
+    }
+   ]
+  },
+  {
+   "id": "nai",
+   "level": "N5",
+   "name": "ない形",
+   "how": "五段：う段→あ段＋ない（う→わ）；一段：去掉る＋ない；する→しない；来る→来ない（こない）",
+   "form": "{nai}",
+   "uses": [
+    {
+     "scene": "不…",
+     "template": "今日は{obj}{nai}"
+    },
+    {
+     "scene": "请不要…",
+     "template": "{obj}{naide}ください",
+     "needs": "volitional"
+    },
+    {
+     "scene": "没…（过去）",
+     "template": "昨日は{obj}{nakatta}"
+    }
+   ]
+  },
+  {
+   "id": "tai",
+   "level": "N5",
+   "name": "〜たい",
+   "how": "ます词干＋たい",
+   "form": "{tai}",
+   "uses": [
+    {
+     "scene": "想…",
+     "template": "{obj}{tai}です",
+     "needs": "volitional"
+    },
+    {
+     "scene": "不想…",
+     "template": "今日は{obj}{takunai}です",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "mashou",
+   "level": "N5",
+   "name": "〜ましょう",
+   "how": "ます词干＋ましょう",
+   "form": "{mashou}",
+   "uses": [
+    {
+     "scene": "一起…吧",
+     "template": "一緒に{obj}{mashou}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "要不要一起…",
+     "template": "一緒に{obj}{masenka}",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "pot",
+   "level": "N4",
+   "name": "可能形",
+   "how": "五段：う段→え段＋る；一段：去掉る＋られる；する→できる；来る→来られる",
+   "form": "{pot}",
+   "uses": [
+    {
+     "scene": "能…／会…",
+     "template": "一人で{obj_ga}{pot}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "不能…",
+     "template": "今日は{obj_ga}{pot_nai}",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "vol",
+   "level": "N4",
+   "name": "意志形",
+   "how": "五段：う段→お段＋う；一段：去掉る＋よう；する→しよう；来る→来よう",
+   "form": "{vol}",
+   "uses": [
+    {
+     "scene": "…吧（简体）",
+     "template": "{obj}{vol}",
+     "needs": "volitional"
+    },
+    {
+     "scene": "打算…",
+     "template": "{obj}{vol}と思います",
+     "needs": "volitional"
+    }
+   ]
+  },
+  {
+   "id": "ba",
+   "level": "N4",
+   "name": "ば形",
+   "how": "五段：う段→え段＋ば；一段：去掉る＋れば；する→すれば；来る→来れば",
+   "form": "{ba}",
+   "uses": [
+    {
+     "scene": "如果…就…",
+     "template": "{obj}{ba}、大丈夫です"
+    },
+    {
+     "scene": "…就好了",
+     "template": "{obj}{ba}いいです"
+    }
+   ]
+  },
+  {
+   "id": "tara",
+   "level": "N4",
+   "name": "たら形",
+   "how": "た形＋ら",
+   "form": "{tara}",
+   "uses": [
+    {
+     "scene": "如果…",
+     "template": "{obj}{tara}、電話します"
+    },
+    {
+     "scene": "…之后告诉我",
+     "template": "{obj}{tara}、教えてください"
+    }
+   ]
+  },
+  {
+   "id": "passive",
+   "level": "N4",
+   "name": "被动形",
+   "how": "五段：う段→あ段＋れる；一段：去掉る＋られる；する→される；来る→来られる",
+   "form": "{passive}",
+   "uses": [],
+   "from_word": true
+  }
+ ],
+ "i-adj": [
+  {
+   "id": "desu",
+   "level": "N5",
+   "name": "〜です",
+   "how": "原形＋です（礼貌）",
+   "form": "{desu}",
+   "uses": [
+    {
+     "scene": "礼貌地说",
+     "template": "{subj}{desu}"
+    },
+    {
+     "scene": "真…啊",
+     "template": "{dict}ですね"
+    }
+   ]
+  },
+  {
+   "id": "kunai",
+   "level": "N5",
+   "name": "〜くない",
+   "how": "去掉い＋くない（いい→よくない）",
+   "form": "{kunai}",
+   "uses": [
+    {
+     "scene": "不…",
+     "template": "{subj}{kunai}です"
+    },
+    {
+     "scene": "不太…",
+     "template": "{subj}あまり{kunai}です"
+    }
+   ]
+  },
+  {
+   "id": "katta",
+   "level": "N5",
+   "name": "〜かった",
+   "how": "去掉い＋かった（いい→よかった）",
+   "form": "{katta}",
+   "uses": [
+    {
+     "scene": "以前…（过去）",
+     "template": "{subj}{katta}です"
+    },
+    {
+     "scene": "真…啊（过去）",
+     "template": "{katta}ですね"
+    }
+   ]
+  },
+  {
+   "id": "kunakatta",
+   "level": "N5",
+   "name": "〜くなかった",
+   "how": "去掉い＋くなかった",
+   "form": "{kunakatta}",
+   "uses": [
+    {
+     "scene": "以前不…",
+     "template": "{subj}{kunakatta}です"
+    },
+    {
+     "scene": "没有想的那么…",
+     "template": "思ったより{kunakatta}です"
+    }
+   ]
+  },
+  {
+   "id": "kute",
+   "level": "N5",
+   "name": "〜くて",
+   "how": "去掉い＋くて（连接）",
+   "form": "{kute}",
+   "uses": [
+    {
+     "scene": "…而且…",
+     "template": "{subj}{kute}、いいですね"
+    },
+    {
+     "scene": "因为…",
+     "template": "{kute}、うれしいです"
+    }
+   ]
+  },
+  {
+   "id": "ku",
+   "level": "N5",
+   "name": "〜く＋动词",
+   "how": "去掉い＋く",
+   "form": "{ku}",
+   "uses": [
+    {
+     "scene": "变得…",
+     "template": "だんだん{ku}なりました"
+    },
+    {
+     "scene": "…地（修饰动词）",
+     "template": "もっと{ku}してください"
+    }
+   ]
+  },
+  {
+   "id": "kereba",
+   "level": "N4",
+   "name": "〜ければ",
+   "how": "去掉い＋ければ",
+   "form": "{kereba}",
+   "uses": [
+    {
+     "scene": "如果…的话",
+     "template": "{kereba}、教えてください"
+    },
+    {
+     "scene": "要是…就好了",
+     "template": "もっと{kereba}いいのに"
+    }
+   ]
+  },
+  {
+   "id": "sou",
+   "level": "N4",
+   "name": "〜そう",
+   "how": "去掉い＋そう（いい→よさそう）",
+   "form": "{sou}",
+   "uses": [
+    {
+     "scene": "看起来…",
+     "template": "{subj}{sou}です"
+    },
+    {
+     "scene": "看起来…啊",
+     "template": "{sou}ですね"
+    }
+   ]
+  }
+ ],
+ "na-adj": [
+  {
+   "id": "desu",
+   "level": "N5",
+   "name": "〜です／だ",
+   "how": "词干＋です（礼貌）／だ（简体）",
+   "form": "{desu}",
+   "uses": [
+    {
+     "scene": "礼貌地说",
+     "template": "{subj}{desu}"
+    },
+    {
+     "scene": "简体",
+     "template": "{subj}{da}"
+    }
+   ]
+  },
+  {
+   "id": "janai",
+   "level": "N5",
+   "name": "〜じゃない",
+   "how": "词干＋じゃない",
+   "form": "{janai}",
+   "uses": [
+    {
+     "scene": "不…（礼貌）",
+     "template": "{subj}{janai}です"
+    },
+    {
+     "scene": "不…（简体）",
+     "template": "{subj}{janai}"
+    }
+   ]
+  },
+  {
+   "id": "datta",
+   "level": "N5",
+   "name": "〜だった",
+   "how": "词干＋だった",
+   "form": "{datta}",
+   "uses": [
+    {
+     "scene": "以前…",
+     "template": "{subj}{datta}"
+    },
+    {
+     "scene": "以前…（礼貌）",
+     "template": "前は{deshita}"
+    }
+   ]
+  },
+  {
+   "id": "janakatta",
+   "level": "N5",
+   "name": "〜じゃなかった",
+   "how": "词干＋じゃなかった",
+   "form": "{janakatta}",
+   "uses": [
+    {
+     "scene": "以前不…",
+     "template": "{subj}{janakatta}"
+    },
+    {
+     "scene": "没有想的那么…",
+     "template": "思ったより{janakatta}です"
+    }
+   ]
+  },
+  {
+   "id": "na",
+   "level": "N5",
+   "name": "〜な＋名词",
+   "how": "词干＋な，再接名词",
+   "form": "{na}",
+   "uses": [
+    {
+     "scene": "修饰名词",
+     "template": "{na}ところです"
+    },
+    {
+     "scene": "…的人",
+     "template": "{na}人です"
+    }
+   ]
+  },
+  {
+   "id": "de",
+   "level": "N5",
+   "name": "〜で",
+   "how": "词干＋で（连接）",
+   "form": "{de}",
+   "uses": [
+    {
+     "scene": "…而且…",
+     "template": "{subj}{de}、いいですね"
+    },
+    {
+     "scene": "因为…",
+     "template": "{de}、うれしいです"
+    }
+   ]
+  },
+  {
+   "id": "ni",
+   "level": "N5",
+   "name": "〜に＋动词",
+   "how": "词干＋に",
+   "form": "{ni}",
+   "uses": [
+    {
+     "scene": "…地（修饰动词）",
+     "template": "{ni}話してください"
+    },
+    {
+     "scene": "变得…",
+     "template": "{ni}なりました"
+    }
+   ]
+  },
+  {
+   "id": "nara",
+   "level": "N4",
+   "name": "〜なら",
+   "how": "词干＋なら",
+   "form": "{nara}",
+   "uses": [
+    {
+     "scene": "如果…的话",
+     "template": "{nara}、行きます"
+    },
+    {
+     "scene": "要说…的话",
+     "template": "{nara}、ここがいいです"
+    }
+   ]
+  },
+  {
+   "id": "sou",
+   "level": "N4",
+   "name": "〜そう",
+   "how": "词干＋そう",
+   "form": "{sou}",
+   "uses": [
+    {
+     "scene": "看起来…",
+     "template": "{subj}{sou}です"
+    },
+    {
+     "scene": "看起来…的人",
+     "template": "{sou}な人です"
+    }
+   ]
+  }
+ ],
+ "noun": [
+  {
+   "id": "desu",
+   "level": "N5",
+   "name": "〜です／だ",
+   "how": "名词＋です（礼貌）／だ（简体）",
+   "form": "{desu}",
+   "uses": [
+    {
+     "scene": "是…（礼貌）",
+     "template": "{subj}{desu}"
+    },
+    {
+     "scene": "是…（简体）",
+     "template": "{subj}{da}"
+    }
+   ]
+  },
+  {
+   "id": "janai",
+   "level": "N5",
+   "name": "〜じゃない",
+   "how": "名词＋じゃない",
+   "form": "{janai}",
+   "uses": [
+    {
+     "scene": "不是…（礼貌）",
+     "template": "{subj}{janai}です"
+    },
+    {
+     "scene": "不是…（简体）",
+     "template": "{subj}{janai}"
+    }
+   ]
+  },
+  {
+   "id": "datta",
+   "level": "N5",
+   "name": "〜だった",
+   "how": "名词＋だった",
+   "form": "{datta}",
+   "uses": [
+    {
+     "scene": "以前是…",
+     "template": "{subj}{datta}"
+    },
+    {
+     "scene": "以前是…（礼貌）",
+     "template": "前は{deshita}"
+    }
+   ]
+  },
+  {
+   "id": "janakatta",
+   "level": "N5",
+   "name": "〜じゃなかった",
+   "how": "名词＋じゃなかった",
+   "form": "{janakatta}",
+   "uses": [
+    {
+     "scene": "以前不是…",
+     "template": "{subj}{janakatta}"
+    },
+    {
+     "scene": "以前不是…（礼貌）",
+     "template": "前は{janakatta_desu}"
+    }
+   ]
+  },
+  {
+   "id": "no",
+   "level": "N5",
+   "name": "〜の＋名词",
+   "how": "名词＋の，再接名词",
+   "form": "{no}",
+   "uses": [
+    {
+     "scene": "…的（话题）",
+     "template": "{no}話をします"
+    },
+    {
+     "scene": "…的事",
+     "template": "それは{no}ことです"
+    }
+   ]
+  },
+  {
+   "id": "de",
+   "level": "N5",
+   "name": "〜で",
+   "how": "名词＋で（连接／原因）",
+   "form": "{de}",
+   "uses": [
+    {
+     "scene": "是…而且…",
+     "template": "{subj}{de}、うれしいです"
+    },
+    {
+     "scene": "因为…",
+     "template": "{de}、行きません"
+    }
+   ]
+  },
+  {
+   "id": "nara",
+   "level": "N4",
+   "name": "〜なら",
+   "how": "名词＋なら",
+   "form": "{nara}",
+   "uses": [
+    {
+     "scene": "如果是…的话",
+     "template": "{nara}、大丈夫です"
+    },
+    {
+     "scene": "要说…的话",
+     "template": "{nara}、好きです"
+    }
+   ]
+  }
+ ]
+}

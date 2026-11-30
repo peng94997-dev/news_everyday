@@ -36,6 +36,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from analyze import ANALYZE_TEMPLATE, PATTERNS_PATH, analyze_text
+from conjugate import write_page as write_conjugation_page
 from lesson import (LESSON_TEMPLATE, PROGRESS_NAME, USER_DIR, generate_today, lesson_view, load_progress,
                     grammar_marks, load_syllabus, mark_done, migrate_user_data, next_review, parse_lesson_json,
                     review_point, save_progress)
@@ -614,6 +615,10 @@ def build(news_dir):
     (news_dir / "vocab.html").write_text(VOCAB_TEMPLATE.replace("/*__BASE_CSS__*/", BASE_CSS))
     (news_dir / "lesson.html").write_text(LESSON_TEMPLATE.replace("/*__BASE_CSS__*/", BASE_CSS))
     (news_dir / "analyze.html").write_text(ANALYZE_TEMPLATE.replace("/*__BASE_CSS__*/", BASE_CSS))
+    try:
+        write_conjugation_page(news_dir, furigana, BASE_CSS, log=lambda m: print(m, file=sys.stderr))
+    except Exception as e:  # 脳図の失敗で他のページを止めない
+        print(f"警告：变形脑图生成失败：{type(e).__name__}: {e}", file=sys.stderr)
     return out, len(days)
 
 
@@ -808,6 +813,7 @@ dialog .hint { font-size: 12px; color: var(--muted); min-height: 1em; margin-top
       <button class="navlink" id="fetchBtn" type="button" style="cursor:pointer;font:inherit;font-weight:600">🔄 抓取最新新闻</button>
       <a class="navlink" href="lesson.html">今日一课 <span id="lstatus"></span></a>
       <a class="navlink" href="analyze.html">句子解析</a>
+      <a class="navlink" href="conjugation.html">变形脑图</a>
       <a class="navlink" href="vocab.html">单词本 <span id="vcount"></span></a>
       <label class="sub">日期&nbsp;<select id="day"></select></label>
     </div>
@@ -1542,7 +1548,7 @@ b.hit { background: #f3d36b; color: #1d1d1b; border-radius: 2px; font-weight: in
       <div class="sub">数据保存在 news/vocab.md ・ 按遗忘曲线安排复习 ・ 每次抓取新闻时自动加入其中的 N5、N4 单词</div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="navlink" href="index.html">← 返回新闻</a>
-      <a class="navlink" href="analyze.html">句子解析</a></div>
+      <a class="navlink" href="analyze.html">句子解析</a><a class="navlink" href="conjugation.html">变形脑图</a></div>
   </header>
   <div class="notice" id="fileNotice" hidden>单词本需要本地服务读取 vocab.md，请运行
     <code>python3 scripts/fetch_news.py --serve</code>，然后访问 <code>http://localhost:8765/vocab.html</code></div>
