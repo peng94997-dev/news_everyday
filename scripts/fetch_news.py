@@ -37,7 +37,7 @@ from pathlib import Path
 
 from analyze import ANALYZE_TEMPLATE, PATTERNS_PATH, analyze_text
 from conjugate import write_page as write_conjugation_page
-from sentences import (SENTENCES_PATH, add_sentence, delete_sentence, due_count, load_sentences,
+from sentences import (SENTENCES_PATH, add_sentence, delete_sentence, due_count, load_sentences, public,
                        review_sentence, save_sentences)
 from lesson import (LESSON_TEMPLATE, PROGRESS_NAME, USER_DIR, generate_today, lesson_view, load_progress,
                     grammar_marks, load_syllabus, mark_done, migrate_user_data, next_review, parse_lesson_json,
@@ -1363,7 +1363,7 @@ def make_server(news_dir, port):
                 with _vocab_lock:
                     items = load_sentences(SENTENCES_PATH)
                 today = today_jst()
-                return self._json({"items": items, "due": due_count(items, today), "today": today.isoformat()})
+                return self._json({"items": public(items), "due": due_count(items, today), "today": today.isoformat()})
             if self.path.split("?")[0] == "/api/lesson":
                 date = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("date", [None])[0]
                 try:

@@ -262,7 +262,6 @@ const ruby = (pairs, text) => pairs && pairs.length
 const KEY = "analyze-recent";
 const loadRecent = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } };
 const saveRecent = t => { try { localStorage.setItem(KEY, JSON.stringify([t, ...loadRecent().filter(x => x !== t)].slice(0, 10))); } catch (e) {} };
-let words = [];
 
 function showRecent() {
   $("#recent").innerHTML = loadRecent().map((t, i) => `<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t)}</button>`).join("");
@@ -274,8 +273,9 @@ const api = (path, opt) => fetch(path, opt)
   .then(r => r.json().then(j => r.ok ? j : Promise.reject(new Error(j.error || r.status))));
 let sents = [], book = null, queue = [], qi = 0;
 
-function sentHtml(s) {
-  const base = words.length; words.push(...s.words.map(w => ({ ...w, sentence: s.text })));
+// 単語ボタンは描画ごとの配列を参照する（解析欄と復習欄で混ざらないように）
+function sentHtml(s, ws) {
+  const base = ws.length; ws.push(...s.words.map(w => ({ ...w, sentence: s.text })));
   return `<div class="sent" lang="ja">${ruby(s.ruby, s.text)}</div>
       <h3>句子结构</h3><div class="chunks">${s.chunks.map(c => `<div class="chunk"><div class="ja" lang="ja">${esc(c.text)}</div>
         <div class="role ${c.role}">${esc(c.role_zh)}</div>${c.zh ? `<div class="zh">${esc(c.zh)}</div>` : ""}</div>`).join("")}</div>
@@ -288,9 +288,9 @@ function sentHtml(s) {
         <td><button class="btn" data-w="${base + i}">加入单词本</button></td></tr>`).join("")}</table>` : ""}`;
 }
 
-function bindWords(root) {
+function bindWords(root, ws) {
   root.querySelectorAll("[data-w]").forEach(b => b.onclick = async () => {
-    const w = words[+b.dataset.w];
+    const w = ws[+b.dataset.w];
     try { await post("/api/vocab", { word: w.base, kana: w.kana, zh: w.zh === "（辞书里没有）" ? "" : w.zh, sentence: w.sentence });
       b.disabled = true; b.textContent = "已加入"; } catch (e) { toast("加入失败：" + e.message); }
   });
@@ -308,9 +308,9 @@ async function go() {
   try { r = await post("/api/analyze", { text }); }
   catch (e) { $("#err").textContent = e.message; return; }
   saveRecent(text); showRecent();
-  words = []; sents = r.sentences;
-  $("#out").innerHTML = r.sentences.map((s, i) => `<section>${saveBar(i)}${sentHtml(s)}</section>`).join("");
-  bindWords($("#out"));
+  const ws = []; sents = r.sentences;
+  $("#out").innerHTML = r.sentences.map((s, i) => `<section>${saveBar(i)}${sentHtml(s, ws)}</section>`).join("");
+  bindWords($("#out"), ws);
   document.querySelectorAll("[data-save]").forEach(b => b.onclick = () => {
     const f = $("#sf" + b.dataset.save); f.hidden = !f.hidden; if (!f.hidden) $("#zh" + b.dataset.save).focus(); });
   document.querySelectorAll("[data-dosave]").forEach(b => b.onclick = async () => {
@@ -363,10 +363,10 @@ function renderReview() {
   $("#quitRev").onclick = loadBook;
   $("#showAns").onclick = async () => {
     let r; try { r = await post("/api/analyze", { text: x.text }); } catch (e) { toast("解析失败：" + e.message); return; }
-    words = [];
+    const ws = [];
     $("#revAns").innerHTML = (x.zh ? `<div class="myzh">我的中文：${esc(x.zh)}</div>` : "") +
-      r.sentences.map(s => `<div class="ans">${sentHtml(s)}</div>`).join("");
-    bindWords($("#revAns"));
+      r.sentences.map(s => `<div class="ans">${sentHtml(s, ws)}</div>`).join("");
+    bindWords($("#revAns"), ws);
     $("#revOps").innerHTML = `<button class="btn" data-g="0">不认识</button><button class="btn" data-g="1">模糊</button>
       <button class="btn primary" data-g="2">认识</button>`;
     document.querySelectorAll("[data-g]").forEach(b => b.onclick = async () => {

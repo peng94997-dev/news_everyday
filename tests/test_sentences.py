@@ -71,5 +71,57 @@ class SentenceBookTest(unittest.TestCase):
         self.assertFalse(sb.delete_sentence(items, "映画を見る"))
 
 
+class HandEditTest(unittest.TestCase):
+    """手で編集した内容を、次の保存で消さない。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "sentences.md"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    FILE = ("# 句子本\n\n我自己的说明\n\n"
+            "## 映画を見る\n- 中文：看电影\n- 添加日期：2026-12-01\n- 熟练度：0\n- 下次复习：2026-12-01\n"
+            "自己的笔记：みる 是一段动词\n### 例句\n- 毎日映画を見る\n\n"
+            "## はい　そうです\n- 中文: 是的\n- 添加日期：2026-12-02\n\n"
+            "# 笔记\n- 添加日期：这不是句子的字段\n别的内容\n")
+
+    def test_unknown_content_survives_save(self):
+        self.path.write_text(self.FILE)
+        items = sb.load_sentences(self.path)
+        sb.add_sentence(items, "新しい文。", "", TODAY)
+        sb.save_sentences(self.path, items)
+        out = self.path.read_text()
+        for keep in ("我自己的说明", "自己的笔记：みる 是一段动词", "### 例句", "- 毎日映画を見る", "# 笔记",
+                     "- 添加日期：这不是句子的字段", "别的内容"):
+            self.assertIn(keep, out)
+        got = {x["text"]: x for x in sb.load_sentences(self.path)}
+        self.assertEqual(got["映画を見る"]["added"], "2026-12-01")      # 笔记 里的行不会覆盖字段
+        self.assertEqual(got["はい　そうです"]["zh"], "是的")            # 半角冒号的字段也能读
+        self.assertIn("新しい文。", got)
+
+    def test_delete_keeps_following_section(self):
+        self.path.write_text(self.FILE)
+        items = sb.load_sentences(self.path)
+        self.assertTrue(sb.delete_sentence(items, "はい　そうです"))
+        sb.save_sentences(self.path, items)
+        out = self.path.read_text()
+        self.assertNotIn("## はい　そうです", out)
+        self.assertIn("# 笔记", out)
+        self.assertIn("别的内容", out)
+
+    def test_fullwidth_space_sentence(self):
+        self.path.write_text(self.FILE)
+        items = sb.load_sentences(self.path)
+        self.assertFalse(sb.add_sentence(items, "はい　そうです", "", TODAY))  # 重複として扱う
+        self.assertTrue(sb.review_sentence(items, "はい　そうです", 2, TODAY))
+        self.assertEqual(sb.normalize(" はい　そうです\n"), "はい　そうです")  # 全角スペースは残す
+
+    def test_heading_without_space(self):
+        self.path.write_text("## 映画を見る\n- 添加日期：2026-12-01\n##没空格\n")
+        self.assertEqual([x["text"] for x in sb.load_sentences(self.path)], ["映画を見る", "没空格"])
+
+
 if __name__ == "__main__":
     unittest.main()

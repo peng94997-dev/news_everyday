@@ -10,41 +10,76 @@ HEADER = "# 句子本\n\n> 在句子解析页保存的句子，也可以直接�
 FIELDS = [("zh", "中文"), ("added", "添加日期"), ("level", "熟练度"), ("due", "下次复习")]
 
 
+SENT_HEAD = re.compile(r"^##(?!#)\s*(.+)$")  # 「## 文」（「##文」も可）
+FIELD = re.compile(r"^- (中文|添加日期|熟练度|下次复习)\s*[：:]\s*(.*)$")  # 半角コロンも可
+
+
+class Book(list):
+    """句子の一覧。head は最初の「## 」より前の行（手で書いた説明などをそのまま残す）。"""
+    head = None
+
+
 def normalize(s):
-    """空白をまとめて 1 行にする（Markdown の構造を壊さないように）。"""
-    return re.sub(r"\s+", " ", s or "").strip()
+    """改行・タブ・半角スペースを 1 つの半角スペースにまとめる（全角スペースは日本語の一部なので残す）。"""
+    return re.sub(r"[ \t\r\n]+", " ", s or "").strip()
+
+
+def _trim(lines):
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines
 
 
 def load_sentences(path):
+    """各項目は {text, zh, added, level, due}。認識できない行は _extra に入れ、保存時にそのまま書き戻す。"""
     path = Path(path)
+    book = Book()
     if not path.exists():
-        return []
+        return book
     label2key = {label: key for key, label in FIELDS}
-    items, cur = [], None
+    head, cur, in_section = [], None, False
     for line in path.read_text().splitlines():
-        if line.startswith("## "):
-            cur = {"text": line[3:].strip()}
-            items.append(cur)
-        elif cur is not None and line.startswith("- ") and "：" in line:
-            label, value = line[2:].split("：", 1)
-            if label.strip() in label2key:
-                cur[label2key[label.strip()]] = value.strip()
-    for x in items:  # 手で編集されて欠けた項目は既定値で補う
+        m = SENT_HEAD.match(line)
+        if m:
+            cur, in_section = {"text": normalize(m.group(1)), "_extra": []}, False
+            book.append(cur)
+            continue
+        if cur is None:
+            head.append(line)
+            continue
+        f = None if in_section else FIELD.match(line)
+        if f and label2key[f.group(1)] not in cur:
+            cur[label2key[f.group(1)]] = f.group(2).strip()
+        else:
+            if line.startswith("#"):
+                in_section = True  # 「# 笔记」「### 例句」以降は文の項目として読まない
+            cur["_extra"].append(line)
+    book.head = _trim(head) or None
+    for x in book:  # 手で編集されて欠けた項目は既定値で補う
         x.setdefault("zh", "")
         x.setdefault("added", "")
         x["level"] = int(x["level"]) if str(x.get("level", "")).isdigit() else 0
         x.setdefault("due", x["added"])
-    return items
+        if not _trim(x["_extra"]):
+            del x["_extra"]
+    return book
+
+
+def public(items):
+    """API で返す形（内部用の _extra を除く）。"""
+    return [{k: v for k, v in x.items() if not k.startswith("_")} for x in items]
 
 
 def save_sentences(path, items):
-    out = [HEADER]
+    head = getattr(items, "head", None)
+    out = ["\n".join(head) + "\n" if head else HEADER]
     for x in items:
         out.append(f"## {x['text']}")
         for key, label in FIELDS:
             v = str(x.get(key, "")).strip()
             if v:
                 out.append(f"- {label}：{v}")
+        out += x.get("_extra", [])
         out.append("")
     Path(path).write_text("\n".join(out))
 
@@ -69,9 +104,18 @@ def _find(items, text):
 
 
 def delete_sentence(items, text):
+    """削除する。その文の下にある「# 」見出しの節（手書きのメモ）は前の文（なければ先頭）へ移して残す。"""
     x = _find(items, text)
     if x is None:
         return False
+    extra = x.get("_extra", [])
+    cut = next((i for i, line in enumerate(extra) if line.startswith("# ")), None)
+    if cut is not None:
+        keep, i = [""] + extra[cut:], items.index(x)
+        if i > 0:
+            items[i - 1].setdefault("_extra", []).extend(keep)
+        elif hasattr(items, "head"):
+            items.head = (items.head or HEADER.rstrip("\n").split("\n")) + keep
     items.remove(x)
     return True
 
