@@ -37,6 +37,8 @@ from pathlib import Path
 
 from analyze import ANALYZE_TEMPLATE, PATTERNS_PATH, analyze_text
 from conjugate import write_page as write_conjugation_page
+from sentences import (SENTENCES_PATH, add_sentence, delete_sentence, due_count, load_sentences,
+                       review_sentence, save_sentences)
 from lesson import (LESSON_TEMPLATE, PROGRESS_NAME, USER_DIR, generate_today, lesson_view, load_progress,
                     grammar_marks, load_syllabus, mark_done, migrate_user_data, next_review, parse_lesson_json,
                     review_point, save_progress)
@@ -1357,6 +1359,11 @@ def make_server(news_dir, port):
         def do_GET(self):
             if self.path.split("?")[0] == "/api/fetch":
                 return self._json(job)
+            if self.path.split("?")[0] == "/api/sentences":
+                with _vocab_lock:
+                    items = load_sentences(SENTENCES_PATH)
+                today = today_jst()
+                return self._json({"items": items, "due": due_count(items, today), "today": today.isoformat()})
             if self.path.split("?")[0] == "/api/lesson":
                 date = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("date", [None])[0]
                 try:
@@ -1386,6 +1393,8 @@ def make_server(news_dir, port):
                 return self._lesson_post(path, data)
             if path == "/api/analyze":
                 return self._analyze(data)
+            if path in ("/api/sentences", "/api/sentences/review"):
+                return self._sentences_post(path, data)
             word = str(data.get("word", "")).strip()
             if not word:
                 return self._json({"error": "word is required"}, 400)
@@ -1418,6 +1427,24 @@ def make_server(news_dir, port):
                     return self._json({"error": "not found"}, 404)
                 vocab_save(vocab_path, words, ignored)
             return self._json({"ok": True, "count": len(words)})
+
+        def _sentences_post(self, path, data):
+            """句子本：保存（既にあれば上書きしない）と復習の評価。"""
+            text, today = str(data.get("text", "")), today_jst()
+            with _vocab_lock:
+                items = load_sentences(SENTENCES_PATH)
+                if path == "/api/sentences":
+                    try:
+                        added = add_sentence(items, text, str(data.get("zh", "")), today)
+                    except ValueError as e:
+                        return self._json({"error": str(e)}, 400)
+                    if added:
+                        save_sentences(SENTENCES_PATH, items)
+                    return self._json({"ok": True, "exists": not added})
+                if not review_sentence(items, text, int(data.get("grade", 0)), today):
+                    return self._json({"error": "句子本里没有这句"}, 404)
+                save_sentences(SENTENCES_PATH, items)
+            return self._json({"ok": True})
 
         def _analyze(self, data):
             """句子解析：janome と規則だけ（AI・ネットワーク翻訳は使わない）。"""
@@ -1470,6 +1497,14 @@ def make_server(news_dir, port):
 
         def do_DELETE(self):
             u = urllib.parse.urlparse(self.path)
+            if u.path == "/api/sentences":
+                text = urllib.parse.parse_qs(u.query).get("text", [""])[0]
+                with _vocab_lock:
+                    items = load_sentences(SENTENCES_PATH)
+                    if not delete_sentence(items, text):
+                        return self._json({"error": "句子本里没有这句"}, 404)
+                    save_sentences(SENTENCES_PATH, items)
+                return self._json({"ok": True})
             word = urllib.parse.parse_qs(u.query).get("word", [""])[0]
             if u.path != "/api/vocab" or not word:
                 return self._json({"error": "not found"}, 404)

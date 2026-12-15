@@ -1,4 +1,4 @@
-import contextlib, io, json, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import contextlib, io, json, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,8 +21,9 @@ class ServerTest(unittest.TestCase):
         (self.user / "lessons" / "2026-11-13.json").write_text(json.dumps(LESSON))
         lesson.save_progress(self.user / "progress.json", {"grammar": {}, "lessons": {
             "2026-11-13": {"kind": "new", "point": "no-link", "points": [], "done": False}}})
-        self.orig = fetch_news.USER_DIR, fetch_news.build
+        self.orig = fetch_news.USER_DIR, fetch_news.build, fetch_news.SENTENCES_PATH
         fetch_news.USER_DIR = self.user
+        fetch_news.SENTENCES_PATH = self.user / "sentences.md"
         self.httpd = fetch_news.make_server(self.news, 0)
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
@@ -30,7 +31,7 @@ class ServerTest(unittest.TestCase):
     def tearDown(self):
         self.httpd.shutdown()
         self.httpd.server_close()
-        fetch_news.USER_DIR, fetch_news.build = self.orig
+        fetch_news.USER_DIR, fetch_news.build, fetch_news.SENTENCES_PATH = self.orig
         self.tmp.cleanup()
 
     def post(self, path, body, timeout):
@@ -111,6 +112,44 @@ class ServerTest(unittest.TestCase):
         code, out = self.analyze("映画を見ます。")
         self.assertEqual(code, 200)
         self.assertEqual(out["sentences"][0]["learned"], [])
+
+
+    def call(self, method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data=data, method=method)
+        try:
+            r = urllib.request.urlopen(req, timeout=10)
+            return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def test_sentences_crud(self):
+        text = "私は映画を見ることが好きです。"
+        self.assertEqual(self.call("POST", "/api/sentences", {"text": text, "zh": "我喜欢看电影"}),
+                         (200, {"ok": True, "exists": False}))
+        code, got = self.call("GET", "/api/sentences")
+        self.assertEqual((code, len(got["items"]), got["due"]), (200, 1, 1))
+        self.assertEqual(got["items"][0]["zh"], "我喜欢看电影")
+        self.assertEqual(self.call("POST", "/api/sentences", {"text": text, "zh": "别的"})[1]["exists"], True)
+        self.assertEqual(self.call("POST", "/api/sentences/review", {"text": text, "grade": 2})[0], 200)
+        self.assertEqual(self.call("GET", "/api/sentences")[1]["due"], 0)
+        q = urllib.parse.quote(text)
+        self.assertEqual(self.call("DELETE", "/api/sentences?text=" + q)[0], 200)
+        self.assertEqual(self.call("GET", "/api/sentences")[1]["items"], [])
+
+    def test_sentences_rejects_bad_input(self):
+        for bad in ("", "あ" * 201):
+            code, out = self.call("POST", "/api/sentences", {"text": bad, "zh": ""})
+            self.assertEqual(code, 400)
+            self.assertIn("error", out)
+
+    def test_sentences_missing_404(self):
+        code, out = self.call("DELETE", "/api/sentences?text=" + urllib.parse.quote("ない文"))
+        self.assertEqual(code, 404)
+        self.assertIn("error", out)
+        code, out = self.call("POST", "/api/sentences/review", {"text": "ない文", "grade": 2})
+        self.assertEqual(code, 404)
+        self.assertIn("error", out)
 
 
 if __name__ == "__main__":
