@@ -75,14 +75,65 @@ class RulesTest(unittest.TestCase):
                          ("学生じゃない", "学生の", "学生で", "学生じゃなかった"))
 
 
+class N4RulesTest(unittest.TestCase):
+    def test_imp_proh_caus(self):
+        imp = {"書く": "書け", "泳ぐ": "泳げ", "食べる": "食べろ", "する": "しろ", "勉強する": "勉強しろ", "来る": "来い"}
+        caus = {"書く": "書かせる", "買う": "買わせる", "食べる": "食べさせる", "する": "させる",
+                "勉強する": "勉強させる", "来る": "来させる"}
+        for w, f in imp.items():
+            with self.subTest(word=w, form="imp"):
+                self.assertEqual(cj.conjugate(w, cj.classify(w))["imp"], f)
+        for w, f in caus.items():
+            with self.subTest(word=w, form="caus"):
+                self.assertEqual(cj.conjugate(w, cj.classify(w))["caus"], f)
+        self.assertEqual(cj.conjugate("書く", "godan")["proh"], "書くな")
+        self.assertEqual(cj.conjugate("食べる", "ichidan")["proh"], "食べるな")
+
+    def test_keigo(self):
+        expect = {
+            "書く": ("お書きになる", "お書きになります", "お書きする", "お書きします"),
+            "行く": ("いらっしゃる", "いらっしゃいます", "参る", "参ります"),
+            "来る": ("いらっしゃる", "いらっしゃいます", "参る", "参ります"),
+            "食べる": ("召し上がる", "召し上がります", "いただく", "いただきます"),
+            "飲む": ("召し上がる", "召し上がります", "いただく", "いただきます"),
+            "見る": ("ご覧になる", "ご覧になります", "拝見する", "拝見します"),
+            "する": ("なさる", "なさいます", "いたす", "いたします"),
+            "勉強する": ("勉強なさる", "勉強なさいます", "勉強いたす", "勉強いたします"),
+            "聞く": ("お聞きになる", "お聞きになります", "伺う", "伺います"),
+            "寝る": ("お休みになる", "お休みになります", None, None),
+        }
+        for w, want in expect.items():
+            with self.subTest(word=w):
+                g = cj.conjugate(w, cj.classify(w))
+                self.assertEqual((g["hon"], g["hon_masu"], g["hum"], g["hum_masu"]), want)
+
+    def test_keigo_unavailable_is_none(self):
+        g = cj.conjugate("着る", "ichidan")
+        self.assertIsNone(g["hon"])
+        self.assertIsNone(g["hum"])
+
+    def test_sugiru_and_sa(self):
+        for w, f in {"食べる": "食べすぎる", "書く": "書きすぎる", "する": "しすぎる", "来る": "来すぎる"}.items():
+            with self.subTest(word=w):
+                self.assertEqual(cj.conjugate(w, cj.classify(w))["sugiru"], f)
+        g = cj.conjugate("高い", "i-adj")
+        self.assertEqual((g["sa"], g["sugiru"], g["sugimasu"]), ("高さ", "高すぎる", "高すぎます"))
+        g = cj.conjugate("いい", "i-adj")
+        self.assertEqual((g["sa"], g["sugiru"]), ("よさ", "よすぎる"))
+        g = cj.conjugate("静か", "na-adj")
+        self.assertEqual((g["sugiru"], g["sugimasu"]), ("静かすぎる", "静かすぎます"))
+
+
 PLAIN = lambda s: [[s, ""]]
 SPEC_IDS = {
     "verb": {"dict": "N5", "masu": "N5", "te": "N5", "ta": "N5", "nai": "N5", "tai": "N5", "mashou": "N5",
-             "pot": "N4", "vol": "N4", "ba": "N4", "tara": "N4", "passive": "N4"},
+             "pot": "N4", "vol": "N4", "ba": "N4", "tara": "N4", "passive": "N4",
+             "imp": "N4", "proh": "N4", "caus": "N4", "hon": "N4", "hum": "N4", "teoku": "N4", "temiru": "N4",
+             "teshimau": "N4", "sugiru": "N4"},
     "i-adj": {"desu": "N5", "kunai": "N5", "katta": "N5", "kunakatta": "N5", "kute": "N5", "ku": "N5",
-              "kereba": "N4", "sou": "N4"},
+              "kereba": "N4", "sou": "N4", "sa": "N4", "sugiru": "N4"},
     "na-adj": {"desu": "N5", "janai": "N5", "datta": "N5", "janakatta": "N5", "na": "N5", "de": "N5", "ni": "N5",
-               "nara": "N4", "sou": "N4"},
+               "nara": "N4", "sou": "N4", "sugiru": "N4"},
     "noun": {"desu": "N5", "janai": "N5", "datta": "N5", "janakatta": "N5", "no": "N5", "de": "N5", "nara": "N4"},
 }
 
@@ -239,6 +290,56 @@ class ReviewFixTest(unittest.TestCase):
                         if not seg["hit"]:
                             with self.subTest(word=m["word"], text=seg["text"]):
                                 cj.known_ruby(seg["text"])
+
+
+class N4MapTest(unittest.TestCase):
+    def ids(self, w):
+        return {f["id"] for f in cj.build_map(entry(w), forms(), PLAIN)["forms"]}
+
+    def sentences(self, w, fid=None):
+        return [joined(u) for f in cj.build_map(entry(w), forms(), PLAIN)["forms"] if fid in (None, f["id"])
+                for u in f["uses"]]
+
+    def test_nonvolitional_n4(self):
+        got = self.ids("降る")
+        self.assertFalse({"imp", "proh", "hon", "hum", "teoku", "temiru"} & got)
+        self.assertTrue({"sugiru", "teshimau"} <= got)
+
+    def test_no_humble_for_flagged(self):
+        self.assertNotIn("hum", self.ids("走る"))
+        self.assertIn("お書きします", "".join(self.sentences("書く", "hum")))
+
+    def test_n4_examples(self):
+        s = self.sentences("食べる")
+        self.assertTrue(any(x.startswith("早くご飯を食べろ") for x in s))
+        for want in ("子どもにご飯を食べさせる", "先生はご飯を召し上がる", "私がご飯をいただきます"):
+            self.assertIn(want, s)
+        imp = next(f for f in cj.build_map(entry("食べる"), forms(), PLAIN)["forms"] if f["id"] == "imp")
+        self.assertIn("语气很冲", "".join(u["scene"] for u in imp["uses"]))
+
+    def test_causee_particle(self):
+        self.assertIn("子どもを走らせる", self.sentences("走る", "caus"))
+        self.assertIn("子どもをここに来させる", self.sentences("来る", "caus"))
+        self.assertIn("子どもにご飯を食べさせる", self.sentences("食べる", "caus"))
+        self.assertNotIn("hum", self.ids("聞く"))  # 音楽を伺います は誤り
+
+    def test_no_unnatural_humble_and_no_chinese_in_japanese(self):
+        self.assertNotIn("hum", self.ids("買う"))  # お買いします は不自然
+        hum = next(f for f in forms()["verb"] if f["id"] == "hum")
+        self.assertIn("拝見する", hum["how"])
+        self.assertNotIn("见", json.dumps(forms(), ensure_ascii=False))  # 日本語の中に簡体字を混ぜない
+
+    def test_n4_readings(self):
+        import fetch_news
+        get = lambda w, fid: next(f for f in cj.build_map(entry(w), forms(), fetch_news.furigana)["forms"]
+                                  if f["id"] == fid)
+        self.assertEqual(get("書く", "hon")["ruby"], [["お", ""], ["書", "か"], ["きになる", ""]])
+        self.assertEqual(get("来る", "imp")["ruby"][0], ["来", "こ"])
+        self.assertEqual(get("来る", "caus")["ruby"][0], ["来", "こ"])
+        hon = [tuple(p) for p in get("食べる", "hon")["ruby"]]
+        self.assertIn(("召", "め"), hon)
+        self.assertIn(("上", "あ"), hon)
+        self.assertIn(("拝見", "はいけん"), [tuple(p) for p in get("見る", "hum")["ruby"]])
 
 
 class PageTest(unittest.TestCase):
