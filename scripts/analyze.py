@@ -217,6 +217,15 @@ td { padding: 6px 4px; border-top: 1px dashed var(--line); vertical-align: middl
 td.w { font-size: 17px; font-weight: 700; white-space: nowrap; } td.k { color: var(--evt); }
 td .btn { padding: 3px 10px; font-size: 12px; }
 .err { color: var(--imm); margin-top: 8px; }
+.savebar { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+.saveform { display: flex; gap: 8px; flex-wrap: wrap; } .saveform input { min-width: 0; width: 220px; max-width: 100%; }
+.bkhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bkhead h2 { margin: 0; font-size: 16px; }
+.bk { padding: 10px 0; border-top: 1px dashed var(--line); }
+.bk .t { font-size: 17px; font-weight: 600; word-break: break-word; } .bk .b { color: var(--muted); font-size: 13px; }
+.ops { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.hint { color: var(--muted); font-size: 13px; }
+.myzh { font-weight: 600; margin: 10px 0; } .rev .ans { border-top: 1px dashed var(--line); margin-top: 10px; }
 @media (max-width: 560px) { td.p { display: none; } .sent { font-size: 19px; } }
 </style>
 </head>
@@ -238,6 +247,7 @@ td .btn { padding: 3px 10px; font-size: 12px; }
     <div class="recent" id="recent"></div>
   </div>
   <div id="out"></div>
+  <div id="book" hidden></div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -252,12 +262,43 @@ const ruby = (pairs, text) => pairs && pairs.length
 const KEY = "analyze-recent";
 const loadRecent = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } };
 const saveRecent = t => { try { localStorage.setItem(KEY, JSON.stringify([t, ...loadRecent().filter(x => x !== t)].slice(0, 10))); } catch (e) {} };
-let words = [];
 
 function showRecent() {
   $("#recent").innerHTML = loadRecent().map((t, i) => `<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t)}</button>`).join("");
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { $("#text").value = loadRecent()[+b.dataset.r]; go(); });
 }
+
+const SERVED = location.protocol.startsWith("http");
+const api = (path, opt) => fetch(path, opt)
+  .then(r => r.json().then(j => r.ok ? j : Promise.reject(new Error(j.error || r.status))));
+let sents = [], book = null, queue = [], qi = 0;
+
+// 単語ボタンは描画ごとの配列を参照する（解析欄と復習欄で混ざらないように）
+function sentHtml(s, ws) {
+  const base = ws.length; ws.push(...s.words.map(w => ({ ...w, sentence: s.text })));
+  return `<div class="sent" lang="ja">${ruby(s.ruby, s.text)}</div>
+      <h3>句子结构</h3><div class="chunks">${s.chunks.map(c => `<div class="chunk"><div class="ja" lang="ja">${esc(c.text)}</div>
+        <div class="role ${c.role}">${esc(c.role_zh)}</div>${c.zh ? `<div class="zh">${esc(c.zh)}</div>` : ""}</div>`).join("")}</div>
+      ${s.patterns.length ? `<h3>句型</h3>` + s.patterns.map(p => `<div class="pat"><div class="t">${esc(p.title)}${p.learned ? `<span class="tag">学过</span>` : ""}</div>
+        <div class="b">${esc(p.brief)} · 在「${p.hits.map(esc).join("、")}」</div></div>`).join("") : ""}
+      ${s.learned.length ? `<h3>你学过的语法点</h3>` + s.learned.map(p => `<div class="pat"><div class="t">${esc(p.title)}<span class="tag">学过</span></div>
+        <div class="b">在「${p.hits.map(esc).join("、")}」</div></div>`).join("") : ""}
+      ${s.words.length ? `<h3>单词</h3><table>${s.words.map((w, i) => `<tr><td class="w" lang="ja">${esc(w.word)}</td><td class="k">${esc(w.kana)}</td>
+        <td>${esc(w.zh)}</td><td class="p">${esc(w.pos)}</td><td>${w.jlpt ? `<span class="lvb ${esc(w.jlpt)}">${esc(w.jlpt)}</span>` : ""}</td>
+        <td><button class="btn" data-w="${base + i}">加入单词本</button></td></tr>`).join("")}</table>` : ""}`;
+}
+
+function bindWords(root, ws) {
+  root.querySelectorAll("[data-w]").forEach(b => b.onclick = async () => {
+    const w = ws[+b.dataset.w];
+    try { await post("/api/vocab", { word: w.base, kana: w.kana, zh: w.zh === "（辞书里没有）" ? "" : w.zh, sentence: w.sentence });
+      b.disabled = true; b.textContent = "已加入"; } catch (e) { toast("加入失败：" + e.message); }
+  });
+}
+
+const saveBar = i => SERVED ? `<div class="savebar"><button class="btn" data-save="${i}">保存这句</button>
+  <span class="saveform" id="sf${i}" hidden><input id="zh${i}" placeholder="中文意思（可以不填）">
+  <button class="btn primary" data-dosave="${i}">保存</button></span></div>` : "";
 
 async function go() {
   const text = $("#text").value.trim();
@@ -267,31 +308,80 @@ async function go() {
   try { r = await post("/api/analyze", { text }); }
   catch (e) { $("#err").textContent = e.message; return; }
   saveRecent(text); showRecent();
-  words = [];
-  $("#out").innerHTML = r.sentences.map(s => {
-    const base = words.length; words.push(...s.words.map(w => ({ ...w, sentence: s.text })));
-    return `<section><div class="sent" lang="ja">${ruby(s.ruby, s.text)}</div>
-      <h3>句子结构</h3><div class="chunks">${s.chunks.map(c => `<div class="chunk"><div class="ja" lang="ja">${esc(c.text)}</div>
-        <div class="role ${c.role}">${esc(c.role_zh)}</div>${c.zh ? `<div class="zh">${esc(c.zh)}</div>` : ""}</div>`).join("")}</div>
-      ${s.patterns.length ? `<h3>句型</h3>` + s.patterns.map(p => `<div class="pat"><div class="t">${esc(p.title)}${p.learned ? `<span class="tag">学过</span>` : ""}</div>
-        <div class="b">${esc(p.brief)} · 在「${p.hits.map(esc).join("、")}」</div></div>`).join("") : ""}
-      ${s.learned.length ? `<h3>你学过的语法点</h3>` + s.learned.map(p => `<div class="pat"><div class="t">${esc(p.title)}<span class="tag">学过</span></div>
-        <div class="b">在「${p.hits.map(esc).join("、")}」</div></div>`).join("") : ""}
-      ${s.words.length ? `<h3>单词</h3><table>${s.words.map((w, i) => `<tr><td class="w" lang="ja">${esc(w.word)}</td><td class="k">${esc(w.kana)}</td>
-        <td>${esc(w.zh)}</td><td class="p">${esc(w.pos)}</td><td>${w.jlpt ? `<span class="lvb ${esc(w.jlpt)}">${esc(w.jlpt)}</span>` : ""}</td>
-        <td><button class="btn" data-w="${base + i}">加入单词本</button></td></tr>`).join("")}</table>` : ""}</section>`;
-  }).join("");
-  document.querySelectorAll("[data-w]").forEach(b => b.onclick = async () => {
-    const w = words[+b.dataset.w];
-    try { await post("/api/vocab", { word: w.base, kana: w.kana, zh: w.zh === "（辞书里没有）" ? "" : w.zh, sentence: w.sentence });
-      b.disabled = true; b.textContent = "已加入"; } catch (e) { toast("加入失败：" + e.message); }
+  const ws = []; sents = r.sentences;
+  $("#out").innerHTML = r.sentences.map((s, i) => `<section>${saveBar(i)}${sentHtml(s, ws)}</section>`).join("");
+  bindWords($("#out"), ws);
+  document.querySelectorAll("[data-save]").forEach(b => b.onclick = () => {
+    const f = $("#sf" + b.dataset.save); f.hidden = !f.hidden; if (!f.hidden) $("#zh" + b.dataset.save).focus(); });
+  document.querySelectorAll("[data-dosave]").forEach(b => b.onclick = async () => {
+    const i = +b.dataset.dosave, btn = document.querySelector(`[data-save="${i}"]`);
+    try {
+      const res = await post("/api/sentences", { text: sents[i].text, zh: $("#zh" + i).value });
+      btn.textContent = res.exists ? "已经保存过" : "已保存"; btn.disabled = true; $("#sf" + i).hidden = true;
+      toast(res.exists ? "这句已经保存过了" : "已保存到我的句子"); loadBook();
+    } catch (e) { toast("保存失败：" + e.message); }
   });
+}
+
+async function loadBook() {
+  if (!SERVED) return;
+  try { book = await api("/api/sentences"); } catch (e) { return; }
+  renderBook();
+}
+
+function renderBook() {
+  const items = book.items;
+  $("#book").hidden = false;
+  $("#book").innerHTML = `<section><div class="bkhead"><h2>我的句子（${items.length}）</h2>
+    <button class="btn primary" id="revBtn" ${book.due ? "" : "disabled"}>复习（到期 ${book.due}）</button></div>
+    ${items.length ? items.map((x, i) => `<div class="bk"><div class="t" lang="ja">${esc(x.text)}</div>
+      <div class="b">${x.zh ? esc(x.zh) + " · " : ""}${esc(x.added)}</div>
+      <div class="ops"><button class="btn" data-an="${i}">解析</button><button class="btn danger" data-del="${i}">删除</button></div></div>`).join("")
+      : `<div class="empty">还没有保存的句子。解析一句后点「保存这句」。</div>`}</section>`;
+  document.querySelectorAll("[data-an]").forEach(b => b.onclick = () => {
+    $("#text").value = items[+b.dataset.an].text; go(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const x = items[+b.dataset.del];
+    if (!confirm("从我的句子里删除这句？\n" + x.text)) return;
+    try { await api("/api/sentences?text=" + encodeURIComponent(x.text), { method: "DELETE" }); loadBook(); }
+    catch (e) { toast("删除失败：" + e.message); }
+  });
+  $("#revBtn").onclick = () => { queue = items.filter(x => x.due && x.due <= book.today); qi = 0; renderReview(); };
+}
+
+function renderReview() {
+  if (qi >= queue.length) {
+    $("#book").innerHTML = `<section><div class="empty">今天的句子复习完了 🎉</div>
+      <div class="ops" style="justify-content:center"><button class="btn" id="backBook">返回我的句子</button></div></section>`;
+    $("#backBook").onclick = loadBook; return;
+  }
+  const x = queue[qi];
+  $("#book").innerHTML = `<section class="rev"><div class="bkhead"><h2>复习句子</h2><span class="hint">第 ${qi + 1} / ${queue.length} 句</span></div>
+    <div class="sent" lang="ja">${esc(x.text)}</div><p class="hint">先想一想意思，再看解析。</p>
+    <div id="revAns"></div><div class="ops" id="revOps"><button class="btn primary" id="showAns">看解析</button>
+    <button class="btn" id="quitRev">结束复习</button></div></section>`;
+  $("#quitRev").onclick = loadBook;
+  $("#showAns").onclick = async () => {
+    let r; try { r = await post("/api/analyze", { text: x.text }); } catch (e) { toast("解析失败：" + e.message); return; }
+    const ws = [];
+    $("#revAns").innerHTML = (x.zh ? `<div class="myzh">我的中文：${esc(x.zh)}</div>` : "") +
+      r.sentences.map(s => `<div class="ans">${sentHtml(s, ws)}</div>`).join("");
+    bindWords($("#revAns"), ws);
+    $("#revOps").innerHTML = `<button class="btn" data-g="0">不认识</button><button class="btn" data-g="1">模糊</button>
+      <button class="btn primary" data-g="2">认识</button>`;
+    document.querySelectorAll("[data-g]").forEach(b => b.onclick = async () => {
+      try { await post("/api/sentences/review", { text: x.text, grade: +b.dataset.g }); }
+      catch (e) { toast("保存失败：" + e.message); return; }
+      qi++; renderReview(); window.scrollTo({ top: $("#book").offsetTop - 10, behavior: "smooth" });
+    });
+  };
 }
 
 $("#go").onclick = go;
 $("#text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } };
-if (!location.protocol.startsWith("http")) $("#fileNotice").hidden = false;
+if (!SERVED) $("#fileNotice").hidden = false;
 showRecent();
+loadBook();
 </script>
 </body>
 </html>
