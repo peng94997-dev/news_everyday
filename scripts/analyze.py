@@ -225,7 +225,8 @@ td .btn { padding: 3px 10px; font-size: 12px; }
   <header>
     <div><h1>句子解析</h1><div class="sub">输入一句日语，本机解析，不用 AI</div></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="navlink" href="index.html">新闻</a>
-      <a class="navlink" href="lesson.html">今日一课</a><a class="navlink" href="vocab.html">单词本</a></div>
+      <a class="navlink" href="lesson.html">今日一课</a><a class="navlink" href="conjugation.html">变形脑图</a>
+      <a class="navlink" href="vocab.html">单词本</a></div>
   </header>
   <div class="notice" id="fileNotice" hidden>句子解析需要本地服务，请运行
     <code>python3 scripts/fetch_news.py --serve</code>，然后访问 <code>http://localhost:8765/analyze.html</code></div>

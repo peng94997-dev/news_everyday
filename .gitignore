@@ -6,3 +6,4 @@ logs/
 data/jlpt_vocab.json
 user/
 news/
+.superpowers/
